@@ -1,35 +1,31 @@
-import Link from 'next/link';
+import { cookies } from 'next/headers';
+import { CalendarDays } from 'lucide-react';
+import { AppSidebar } from '@/components/AppSidebar';
+import { Separator } from '@/components/ui/separator';
+import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
+import { longDate, mediumDate } from '@/lib/format';
 
-type Page = 'desk' | 'positions' | 'exposure';
+/** App frame: collapsible sidebar (13rem, or a 3rem icon rail) and a slim top bar. */
+export async function Shell({ orgName, overLimits, asOf, children }: { orgName: string; overLimits: number; asOf: string; children: React.ReactNode }) {
+  // The sidebar remembers whether it was collapsed (the cookie is set by SidebarProvider).
+  const defaultOpen = (await cookies()).get('sidebar_state')?.value !== 'false';
 
-/** The contractor app's side menu. Screens not built yet show as "soon" (see README, What's next). */
-export function Shell({ current, orgName, overLimits, children }: { current: Page; orgName: string; overLimits: number; children: React.ReactNode }) {
-  const link = (page: Page, href: string, label: string, extra?: React.ReactNode) => (
-    <Link href={href} aria-current={current === page ? 'page' : undefined}>
-      {label}
-      {extra}
-    </Link>
-  );
-  const soon = (label: string) => (
-    <span className="soon" aria-disabled="true">
-      {label} <small>soon</small>
-    </span>
-  );
   return (
-    <div className="shell">
-      <nav className="nav" aria-label="Main">
-        <div className="brand">
-          <b>Grubstake</b>
-          <span>{orgName}</span>
-        </div>
-        {link('desk', '/', 'Deal desk')}
-        {soon('Requests')}
-        {soon('Deals')}
-        {link('positions', '/positions', 'Positions')}
-        {link('exposure', '/exposure', 'Exposure', overLimits > 0 ? <span className="count" aria-label={`${overLimits} limits over`}>{overLimits}</span> : null)}
-        {soon('Criteria and limits')}
-      </nav>
-      <main className="main">{children}</main>
-    </div>
+    <SidebarProvider defaultOpen={defaultOpen} style={{ '--sidebar-width': '13rem' } as React.CSSProperties}>
+      <AppSidebar orgName={orgName} overLimits={overLimits} />
+      <SidebarInset>
+        <header className="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur">
+          <SidebarTrigger className="-ml-1" />
+          <Separator orientation="vertical" className="mr-1 data-[orientation=vertical]:h-4" />
+          <span className="hidden text-sm text-muted-foreground sm:inline">{orgName}</span>
+          <span className="ml-auto inline-flex items-center gap-1.5 text-xs whitespace-nowrap text-muted-foreground">
+            <CalendarDays className="size-3.5" />
+            <span className="sm:hidden">Prices as of {mediumDate(asOf)}</span>
+            <span className="hidden sm:inline">Prices as of {longDate(asOf)}</span>
+          </span>
+        </header>
+        <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 p-4 md:p-6 lg:p-8">{children}</main>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }

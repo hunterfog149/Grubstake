@@ -1,106 +1,136 @@
+import { Briefcase, Coins, LockOpen, TrendingUp } from 'lucide-react';
+import { CompanyCell, PageHeader, SectionCard, StatCard, StatGrid, tableClass } from '@/components/Page';
 import { Shell } from '@/components/Shell';
+import { Sparkline } from '@/components/Sparkline';
+import { Badge } from '@/components/ui/badge';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { getPositions } from '@/lib/data';
-import { int, price, signed } from '@/lib/format';
+import { aud, audSigned, int, mediumDate, pct, price, shortDate, signed } from '@/lib/format';
+import { cn } from '@/lib/utils';
+import { PriceHistory, type PriceSeries } from './PriceHistory';
 
 export const dynamic = 'force-dynamic';
 
-const kindBadge: Record<string, string> = { Owed: 'warn', Sale: '', Issued: 'good', Imported: '', Correction: 'bad' };
+const kindBadge = { Owed: 'warning', Sale: 'outline', Issued: 'success', Imported: 'secondary', Correction: 'danger' } as const;
 
 export default async function Positions() {
   const d = await getPositions();
+  const freeCount = d.positions.filter((p) => !p.nextHoldEnd).length;
+
+  // Closes arrive newest first in the company's currency. Converting at the latest rate keeps the
+  // chart comparable with cost per share; the seed's FX is flat, so this is exact on sample data.
+  const series: PriceSeries[] = d.positions.map((p) => {
+    const latestLocal = p.closes[0]?.close ?? 0;
+    const rate = latestLocal ? p.price / latestLocal : 1;
+    return {
+      companyId: p.companyId,
+      name: p.company.name,
+      ticker: p.company.ticker,
+      costPerShare: p.costPerShare,
+      points: [...p.closes].reverse().map((c) => ({ date: c.tradeDate, price: c.close * rate })),
+    };
+  });
+
   return (
-    <Shell current="positions" orgName={d.org.name} overLimits={d.overCount}>
-      <div className="head">
-        <div>
-          <div className="eyebrow">Prices at {d.asOf} close · values in A$</div>
-          <h1>Positions</h1>
-        </div>
-      </div>
+    <Shell orgName={d.org.name} overLimits={d.overCount} asOf={d.asOf}>
+      <PageHeader title="Positions" description={`Shares you hold, valued at the ${shortDate(d.asOf)} close. Values in A$.`} />
 
-      <section className="card scroll" aria-label="Positions">
-        <table className="data" style={{ minWidth: 900 }}>
-          <thead>
-            <tr>
-              <th>Company</th>
-              <th>Commodity</th>
-              <th className="r">Shares</th>
-              <th className="r">Cost / sh</th>
-              <th className="r">Price</th>
-              <th className="r">Cost basis</th>
-              <th className="r">Value</th>
-              <th className="r">Gain / loss</th>
-              <th>Next hold ends</th>
-            </tr>
-          </thead>
-          <tbody className="num">
+      <StatGrid>
+        <StatCard icon={Briefcase} label="Book value" value={aud(d.summary.book)} sub={`${d.positions.length} positions`} />
+        <StatCard icon={Coins} label="Cost basis" value={aud(d.summary.cost)} sub="Services paid in shares" />
+        <StatCard
+          icon={TrendingUp}
+          label="Unrealized gain / loss"
+          value={audSigned(d.summary.difference)}
+          tone={d.summary.difference >= 0 ? 'good' : 'bad'}
+          sub={d.summary.cost ? `${pct(d.summary.difference / d.summary.cost)} on cost` : undefined}
+        />
+        <StatCard icon={LockOpen} label="Free to sell" value={`${freeCount} of ${d.positions.length}`} sub="Positions with no hold remaining" />
+      </StatGrid>
+
+      <PriceHistory series={series} />
+
+      <SectionCard
+        title="Holdings"
+        description="Each share traces to a signed agreement and an invoice, or to the spreadsheet row it was imported from."
+        footer="Cost basis is the value of the services paid in shares."
+      >
+        <Table className={cn(tableClass, 'min-w-[960px]')}>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Company</TableHead>
+              <TableHead>Commodity</TableHead>
+              <TableHead className="text-right">Shares</TableHead>
+              <TableHead className="text-right">Cost / sh</TableHead>
+              <TableHead className="text-right">Price</TableHead>
+              <TableHead>90 days</TableHead>
+              <TableHead className="text-right">Cost basis</TableHead>
+              <TableHead className="text-right">Value</TableHead>
+              <TableHead className="text-right">Gain / loss</TableHead>
+              <TableHead>Next hold ends</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="tabular-nums">
             {d.positions.map((p) => (
-              <tr key={p.companyId}>
-                <td style={{ fontFamily: 'var(--sans)' }}>
-                  <span className="co-link">{p.company.name}</span>
-                  <div className="sub-line">
-                    {p.company.exchange}:{p.company.ticker} · {p.sourceLabel}
-                  </div>
-                </td>
-                <td style={{ fontFamily: 'var(--sans)' }}>{p.company.primaryCommodity}</td>
-                <td className="r">{int(p.shares)}</td>
-                <td className="r">{price(p.costPerShare)}</td>
-                <td className="r">{price(p.price)}</td>
-                <td className="r">{int(p.costBasis)}</td>
-                <td className="r strong">{int(p.value)}</td>
-                <td className={`r ${p.gain >= 0 ? 'pos' : 'neg'}`}>{signed(p.gain)}</td>
-                <td>{p.nextHoldEnd ?? <span className="pos" style={{ fontFamily: 'var(--sans)' }}>Free to sell</span>}</td>
-              </tr>
+              <TableRow key={p.companyId}>
+                <TableCell>
+                  <CompanyCell name={p.company.name} detail={`${p.company.exchange}:${p.company.ticker} · ${p.sourceLabel}`} />
+                </TableCell>
+                <TableCell>{p.company.primaryCommodity}</TableCell>
+                <TableCell className="text-right">{int(p.shares)}</TableCell>
+                <TableCell className="text-right text-muted-foreground">{price(p.costPerShare)}</TableCell>
+                <TableCell className="text-right">{price(p.price)}</TableCell>
+                <TableCell className="py-1">
+                  <Sparkline values={[...p.closes].reverse().map((c) => c.close)} label={`${p.company.name} price, last 90 days`} />
+                </TableCell>
+                <TableCell className="text-right text-muted-foreground">{int(p.costBasis)}</TableCell>
+                <TableCell className="text-right font-medium">{int(p.value)}</TableCell>
+                <TableCell className={cn('text-right', p.gain >= 0 ? 'text-success' : 'text-destructive')}>{signed(p.gain)}</TableCell>
+                <TableCell>{p.nextHoldEnd ? mediumDate(p.nextHoldEnd) : <Badge variant="success">Free to sell</Badge>}</TableCell>
+              </TableRow>
             ))}
-            <tr className="total">
-              <td style={{ fontFamily: 'var(--sans)' }}>Total</td>
-              <td />
-              <td />
-              <td />
-              <td />
-              <td className="r">{int(d.summary.cost)}</td>
-              <td className="r">{int(d.summary.book)}</td>
-              <td className={`r ${d.summary.difference >= 0 ? 'pos' : 'neg'}`}>{signed(d.summary.difference)}</td>
-              <td />
-            </tr>
-          </tbody>
-        </table>
-      </section>
-      <p className="muted" style={{ margin: '-12px 0 0', fontSize: 13 }}>
-        Cost basis is the value of the services paid in shares. Each share traces to a signed agreement and an invoice, or to the spreadsheet row it was imported from.
-      </p>
+          </TableBody>
+          <TableFooter className="tabular-nums">
+            <TableRow className="hover:bg-transparent">
+              <TableCell className="font-semibold">Total</TableCell>
+              <TableCell colSpan={5} />
+              <TableCell className="text-right">{int(d.summary.cost)}</TableCell>
+              <TableCell className="text-right font-semibold">{int(d.summary.book)}</TableCell>
+              <TableCell className={cn('text-right', d.summary.difference >= 0 ? 'text-success' : 'text-destructive')}>{signed(d.summary.difference)}</TableCell>
+              <TableCell />
+            </TableRow>
+          </TableFooter>
+        </Table>
+      </SectionCard>
 
-      <section className="card scroll" aria-labelledby="act-h">
-        <div className="card-head">
-          <h2 id="act-h">Ledger activity</h2>
-        </div>
-        <table className="data" style={{ minWidth: 760 }}>
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Entry</th>
-              <th>Company</th>
-              <th className="r">Shares</th>
-              <th className="r">Price</th>
-              <th>Source</th>
-            </tr>
-          </thead>
-          <tbody>
+      <SectionCard title="Ledger activity" footer="Entries are never edited. A correction is a new entry with a reason, linked to the one it fixes.">
+        <Table className={cn(tableClass, 'min-w-[760px]')}>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Date</TableHead>
+              <TableHead>Entry</TableHead>
+              <TableHead>Company</TableHead>
+              <TableHead className="text-right">Shares</TableHead>
+              <TableHead className="text-right">Price</TableHead>
+              <TableHead>Source</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {d.activity.map((a) => (
-              <tr key={a.key}>
-                <td className="num">{a.date}</td>
-                <td>
-                  <span className={`badge ${kindBadge[a.kind]}`}>{a.kind}</span>
-                </td>
-                <td>{a.company}</td>
-                <td className="r num">{a.shares > 0 ? `+${int(a.shares)}` : `−${int(-a.shares)}`}</td>
-                <td className="r num">{price(a.price)}</td>
-                <td>{a.source}</td>
-              </tr>
+              <TableRow key={a.key}>
+                <TableCell className="text-muted-foreground tabular-nums">{mediumDate(a.date)}</TableCell>
+                <TableCell>
+                  <Badge variant={kindBadge[a.kind]}>{a.kind}</Badge>
+                </TableCell>
+                <TableCell className="font-medium">{a.company}</TableCell>
+                <TableCell className={cn('text-right tabular-nums', a.shares < 0 && 'text-muted-foreground')}>{a.shares > 0 ? `+${int(a.shares)}` : `−${int(-a.shares)}`}</TableCell>
+                <TableCell className="text-right tabular-nums">{price(a.price)}</TableCell>
+                <TableCell className="text-muted-foreground">{a.source}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-        <p className="note">Entries are never edited. A correction is a new entry with a reason, linked to the one it fixes.</p>
-      </section>
+          </TableBody>
+        </Table>
+      </SectionCard>
     </Shell>
   );
 }

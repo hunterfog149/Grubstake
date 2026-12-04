@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aud, pct, shortDate, signed } from './format';
+import { aud, mediumDate, pct, shortDate, signed } from './format';
 
 describe('format', () => {
   it('rounds compact A$ amounts half up', () => {
@@ -12,5 +12,6 @@ describe('format', () => {
     expect(signed(-58_500)).toBe('−58,500');
     expect(pct(0.2701)).toBe('27.0%');
     expect(shortDate('2026-12-21')).toBe('Dec 21');
+    expect(mediumDate('2027-06-03')).toBe('Jun 3, 2027');
   });
 });

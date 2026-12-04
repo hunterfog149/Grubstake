@@ -1,6 +1,6 @@
 # Grubstake MVP
 
-Deal desk and position ledger for drilling contractors that take part of their fee in a junior miner's shares. Next.js, TypeScript and Postgres (Drizzle).
+Deal desk and position ledger for drilling contractors that take part of their fee in a junior miner's shares. Next.js, TypeScript, Tailwind CSS with shadcn/ui and Recharts, and Postgres (Drizzle).
 
 ## Run it
 
@@ -40,6 +40,8 @@ src/lib/calc/              the 31 calculations, pure functions, tagged #1-#31 as
 src/lib/calc/calc.test.ts  tests using the design's sample values
 src/lib/data.ts            database reads → calculations → page data, plus the nightly alert job
 src/app/                   deal desk (/), positions (/positions), exposure (/exposure)
+src/components/            app shell, sidebar, page building blocks, sparkline
+src/components/ui/         shadcn/ui components (add more with npx shadcn add <name>)
 ```
 
 ## Built so far

@@ -32,6 +32,11 @@ export function shortDate(iso: string): string {
   return `${months[Number(m) - 1]} ${Number(d)}`;
 }
 
+/** 2026-12-21 → "Dec 21, 2026" (when the year matters, e.g. ledger dates and hold ends) */
+export function mediumDate(iso: string): string {
+  return `${shortDate(iso)}, ${iso.slice(0, 4)}`;
+}
+
 /** 2026-12-04 → "Friday 4 December 2026" */
 export function longDate(iso: string): string {
   const d = new Date(`${iso}T00:00:00Z`);
