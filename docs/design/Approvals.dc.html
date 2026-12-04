@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Signed deal: Banfora Gold approvals</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#17191C}
+a{color:#A34A1F}a:hover{color:#7A3615}
+button:focus-visible,a:focus-visible{outline:2px solid #A34A1F;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #F6F5F1">
+<nav aria-label="Main" style="flex: 1 1 220px; background: #17191C; padding: 24px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px">
+<div style="padding: 4px 12px 24px; display: flex; flex-direction: column; gap: 4px"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 21px; font-weight: 700; color: #FFFFFF; letter-spacing: -0.01em">Grubstake</span><span style="font-size: 12px; color: #B8BBC0">Ironbark Drilling</span></div>
+<a href="Main.dc.html" style="display: flex; align-items: center; min-height: 40px; padding: 0 12px; font-size: 14px; text-decoration: none; color: #D9DBDE; border-radius: 4px">Deal desk</a>
+<a href="Request.dc.html" style="display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 0 12px; font-size: 14px; text-decoration: none; color: #D9DBDE; border-radius: 4px">Requests <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #F2B48E">3</span></a>
+<a href="Terms.dc.html" aria-current="page" style="display: flex; align-items: center; min-height: 40px; padding: 0 12px; font-size: 14px; text-decoration: none; background: #34373D; color: #FFFFFF; font-weight: 600; border-radius: 4px">Deals</a>
+<a href="Ledger.dc.html" style="display: flex; align-items: center; min-height: 40px; padding: 0 12px; font-size: 14px; text-decoration: none; color: #D9DBDE; border-radius: 4px">Positions</a>
+<a href="Exposure.dc.html" style="display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 0 12px; font-size: 14px; text-decoration: none; color: #D9DBDE; border-radius: 4px">Exposure <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #F2A5A5">2</span></a>
+<a href="Onboard-Criteria.dc.html" style="display: flex; align-items: center; min-height: 40px; padding: 0 12px; font-size: 14px; text-decoration: none; color: #D9DBDE; border-radius: 4px">Criteria and limits</a>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px; max-width: 1260px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div>
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #55585E; font-weight: 500">BANFORA GOLD · TSXV:BFG · BURKINA FASO · AGREEMENT v4</div>
+<h1 style="margin: 6px 0 0; font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.02em">Phase 2 drilling: approvals</h1>
+</div>
+<button type="button" style="min-height: 44px; border-radius: 4px; border: 1px solid #17191C; background: #FFFFFF; color: #17191C; font: 600 14px 'Inter', sans-serif; padding: 0 16px; cursor: pointer">Upload document</button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px">
+<div style="padding: 16px 18px; background: #FFFFFF; border: 1px solid #DAD7CE; border-radius: 6px"><div style="font-size: 13px; color: #55585E">Program</div><div style="font-weight: 600; margin-top: 4px">8,000 m RC · A$1.20M</div></div>
+<div style="padding: 16px 18px; background: #FFFFFF; border: 1px solid #DAD7CE; border-radius: 6px"><div style="font-size: 13px; color: #55585E">Paid in shares</div><div style="font-weight: 600; margin-top: 4px; font-family: 'IBM Plex Mono', monospace">40% · A$480,000</div></div>
+<div style="padding: 16px 18px; background: #FFFFFF; border: 1px solid #DAD7CE; border-radius: 6px"><div style="font-size: 13px; color: #55585E">Share price</div><div style="font-weight: 600; margin-top: 4px">5-day VWAP less 10%</div></div>
+<div style="padding: 16px 18px; background: #FFFFFF; border: 1px solid #DAD7CE; border-radius: 6px"><div style="font-size: 13px; color: #55585E">Approval steps</div><div style="font-weight: 600; margin-top: 4px; font-family: 'IBM Plex Mono', monospace">{{ doneCount }} of 3 done</div></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section aria-labelledby="st-h" style="flex: 3 1 520px; min-width: 0; background: #FFFFFF; border: 1px solid #DAD7CE; border-radius: 6px">
+<h2 id="st-h" style="margin: 0; padding: 16px 20px; font-size: 16px; font-weight: 600; border-bottom: 1px solid #E8E5DC">Exchange approval</h2>
+<ol style="list-style: none; margin: 0; padding: 0">
+<sc-for list="{{ steps }}" as="s" hint-placeholder-count="3">
+<li style="display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 18px 20px; border-bottom: 1px solid #E8E5DC">
+<span style="{{ s.dotStyle }}" aria-hidden="true">{{ s.num }}</span>
+<div><div style="font-weight: 600; font-size: 15px">{{ s.title }}</div><div style="font-size: 14px; color: #3E4146; margin-top: 4px; line-height: 1.45">{{ s.detail }}</div><div style="font-size: 13px; margin-top: 6px; font-family: 'IBM Plex Mono', monospace; color: #55585E">{{ s.meta }}</div></div>
+<button type="button" onClick="{{ s.toggle }}" style="{{ s.btnStyle }}">{{ s.btn }}</button>
+</li>
+</sc-for>
+</ol>
+<p style="margin: 0; padding: 14px 20px 18px; font-size: 13px; color: #55585E">Shares are only counted in your positions once they are issued, not when they are promised.</p>
+</section>
+<section aria-labelledby="sch-h" style="flex: 2 1 320px; min-width: 0; background: #FFFFFF; border: 1px solid #DAD7CE; border-radius: 6px; overflow-x: auto">
+<h2 id="sch-h" style="margin: 0; padding: 16px 20px; font-size: 16px; font-weight: 600; border-bottom: 1px solid #E8E5DC">Planned issuances</h2>
+<table style="width: 100%; border-collapse: collapse; font-size: 14px">
+<thead><tr style="text-align: left; font-size: 12px; color: #55585E; font-family: 'IBM Plex Mono', monospace"><th style="padding: 10px 20px; font-weight: 500">INVOICE</th><th style="padding: 10px 12px; font-weight: 500; text-align: right">SHARE PART</th><th style="padding: 10px 20px; font-weight: 500; text-align: right">EST. SHARES</th></tr></thead>
+<tbody style="font-family: 'IBM Plex Mono', monospace">
+<tr style="border-top: 1px solid #E8E5DC"><td style="padding: 12px 20px">Jan 2027</td><td style="padding: 12px; text-align: right">A$120,000</td><td style="padding: 12px 20px; text-align: right">~700,000</td></tr>
+<tr style="border-top: 1px solid #E8E5DC"><td style="padding: 12px 20px">Feb 2027</td><td style="padding: 12px; text-align: right">A$120,000</td><td style="padding: 12px 20px; text-align: right">~700,000</td></tr>
+<tr style="border-top: 1px solid #E8E5DC"><td style="padding: 12px 20px">Mar 2027</td><td style="padding: 12px; text-align: right">A$120,000</td><td style="padding: 12px 20px; text-align: right">~700,000</td></tr>
+<tr style="border-top: 1px solid #E8E5DC"><td style="padding: 12px 20px">Apr 2027</td><td style="padding: 12px; text-align: right">A$120,000</td><td style="padding: 12px 20px; text-align: right">~700,000</td></tr>
+</tbody>
+</table>
+<p style="margin: 0; padding: 12px 20px 16px; font-size: 13px; color: #55585E; line-height: 1.5">Estimates use today's price of A$0.19 less 10%. The real number is set by the price before each invoice.</p>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+const st = this.state || {};
+const done = Object.assign({ 1: true, 2: true, 3: false }, st.done || {});
+const src = [
+{ n: 1, title: 'Agreement signed by both sides', detail: 'Signed agreement v4, matching the terms both sides approved on Nov 10.', meta: 'Nov 12 · Banfora-Ironbark agreement v4.pdf' },
+{ n: 2, title: 'Filing submitted to TSXV', detail: 'Banfora filed notice of shares to be issued for services.', meta: 'Nov 14 · filing confirmation.pdf' },
+{ n: 3, title: 'TSXV acceptance received', detail: 'Banfora uploads the acceptance letter. Shares can be issued after this.', meta: 'Expected mid-December' }
+];
+const steps = src.map((s) => {
+const d = !!done[s.n];
+return {
+num: d ? '✓' : String(s.n),
+title: s.title,
+detail: s.detail,
+meta: s.meta,
+dotStyle: 'display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 16px; font: 600 14px IBM Plex Mono, monospace; ' + (d ? 'background: #1F6B45; color: #FFFFFF' : 'border: 2px solid #17191C; color: #17191C; box-sizing: border-box'),
+btn: d ? 'Reopen' : 'Mark received',
+toggle: () => this.setState({ done: Object.assign({}, done, { [s.n]: !d }) }),
+btnStyle: 'min-height: 40px; padding: 0 12px; border-radius: 4px; font: 600 13px Inter, sans-serif; cursor: pointer; ' + (d ? 'border: 1px solid #DAD7CE; background: #FFFFFF; color: #3E4146' : 'border: 1px solid #A34A1F; background: #A34A1F; color: #FFFFFF')
+};
+});
+const doneCount = Object.keys(done).filter((k) => done[k]).length;
+return { steps, doneCount };
+}
+}
+</script>
+</body>
+</html>

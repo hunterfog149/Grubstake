@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Onboarding: equity criteria and limits</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#17191C}
+a{color:#A34A1F}a:hover{color:#7A3615}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #A34A1F;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F6F5F1; display: flex; flex-direction: column">
+<header style="background: #17191C; color: #FFFFFF; padding: 16px 32px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700">Grubstake</span>
+<ol aria-label="Setup steps" style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 20px; font-size: 13px">
+<li aria-current="step" style="color: #FFFFFF; font-weight: 600"><span style="font-family: 'IBM Plex Mono', monospace; color: #F2B48E">1</span> Criteria and limits</li>
+<li style="color: #B8BBC0"><span style="font-family: 'IBM Plex Mono', monospace">2</span> Import positions</li>
+</ol>
+</header>
+<main style="width: 100%; max-width: 1040px; margin: 0 auto; padding: 36px 32px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+<div>
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #55585E">IRONBARK DRILLING · STEP 1 OF 2</div>
+<h1 style="margin: 6px 0 8px; font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.02em">What will you take shares for?</h1>
+<p style="margin: 0; font-size: 15px; color: #3E4146; max-width: 640px; line-height: 1.5">Juniors only see you if a request fits these criteria, and they don't see your name until you respond. The limits drive the warnings on screening reports and the Exposure view.</p>
+</div>
+<section aria-labelledby="c-h" style="background: #FFFFFF; border: 1px solid #DAD7CE; border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 22px">
+<h2 id="c-h" style="margin: 0; font-size: 17px; font-weight: 600">Deal criteria</h2>
+<sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
+<fieldset style="border: 0; margin: 0; padding: 0">
+<legend style="font-size: 14px; font-weight: 600; margin-bottom: 10px; padding: 0">{{ g.label }}</legend>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ g.chips }}" as="c" hint-placeholder-count="5">
+<button type="button" aria-pressed="{{ c.pressed }}" onClick="{{ c.toggle }}" style="{{ c.style }}">{{ c.label }}</button>
+</sc-for>
+</div>
+</fieldset>
+</sc-for>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px">
+<sc-for list="{{ dealFields }}" as="f" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="{{ f.id }}" style="font-size: 14px; font-weight: 600">{{ f.label }}</label>
+<input id="{{ f.id }}" type="text" inputmode="numeric" value="{{ f.value }}" onChange="{{ f.onChange }}" style="min-height: 44px; border: 1px solid #B9B5AA; border-radius: 4px; padding: 0 12px; font: 500 15px 'IBM Plex Mono', monospace; color: #17191C; background: #FFFFFF">
+<span style="font-size: 12px; color: #55585E">{{ f.hint }}</span>
+</div>
+</sc-for>
+</div>
+</section>
+<section aria-labelledby="l-h" style="background: #FFFFFF; border: 1px solid #DAD7CE; border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+<div><h2 id="l-h" style="margin: 0 0 6px; font-size: 17px; font-weight: 600">Exposure limits</h2><p style="margin: 0; font-size: 14px; color: #55585E">Shares of your total book value. Grubstake warns you; it never blocks a deal.</p></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px">
+<sc-for list="{{ limitFields }}" as="f" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="{{ f.id }}" style="font-size: 14px; font-weight: 600">{{ f.label }}</label>
+<input id="{{ f.id }}" type="text" inputmode="numeric" value="{{ f.value }}" onChange="{{ f.onChange }}" style="min-height: 44px; border: 1px solid #B9B5AA; border-radius: 4px; padding: 0 12px; font: 500 15px 'IBM Plex Mono', monospace; color: #17191C; background: #FFFFFF">
+<span style="font-size: 12px; color: #55585E">{{ f.hint }}</span>
+</div>
+</sc-for>
+</div>
+</section>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<span style="font-size: 14px; color: #3E4146"><b>{{ chipCount }}</b> commodities, regions and exchanges selected</span>
+<a href="Onboard-Import.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; border-radius: 4px; background: #A34A1F; color: #FFFFFF; font: 600 14px 'Inter', sans-serif; padding: 0 20px; text-decoration: none">Save and import positions</a>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() {
+const st = this.state || {};
+const defaults = { Gold: true, Copper: true, Lithium: true, 'Western Australia': true, Queensland: true, 'New South Wales': true, 'West Africa': true, ASX: true, TSXV: true };
+const sel = Object.assign({}, defaults, st.sel || {});
+const chip = (label) => ({
+label,
+pressed: sel[label] ? 'true' : 'false',
+toggle: () => this.setState({ sel: Object.assign({}, sel, { [label]: !sel[label] }) }),
+style: 'min-height: 40px; padding: 0 14px; border-radius: 20px; font: 600 13px Inter, sans-serif; cursor: pointer; border: 1px solid ' + (sel[label] ? '#17191C' : '#B9B5AA') + '; background: ' + (sel[label] ? '#17191C' : '#FFFFFF') + '; color: ' + (sel[label] ? '#FFFFFF' : '#17191C')
+});
+const groups = [
+{ label: 'Commodities', chips: ['Gold', 'Copper', 'Lithium', 'Nickel', 'Rare earths', 'Uranium'].map(chip) },
+{ label: 'Regions', chips: ['Western Australia', 'Queensland', 'New South Wales', 'Northern Territory', 'West Africa', 'Canada'].map(chip) },
+{ label: 'Exchanges', chips: ['ASX', 'TSXV', 'CSE'].map(chip) }
+];
+const vals = st.vals || {};
+const field = ([id, label, def, hint]) => ({
+id, label, hint,
+value: vals[id] !== undefined ? vals[id] : def,
+onChange: (e) => this.setState({ vals: Object.assign({}, vals, { [id]: e.target.value }) })
+});
+const dealFields = [
+['tmin', 'Smallest deal (A$ in shares)', '250,000', 'Share value per agreement'],
+['tmax', 'Largest deal (A$ in shares)', '1,500,000', 'Share value per agreement'],
+['maxpct', 'Most of a program paid in shares', '50%', 'The rest is paid in cash'],
+['runway', 'Minimum cash runway', '3 months', 'From the latest quarterly report']
+].map(field);
+const limitFields = [
+['lco', 'Per company', '20%', 'Saltbush is at 27.0% today'],
+['lcm', 'Per commodity', '60%', 'Gold is at 59.9% today'],
+['lct', 'Per country', '70%', 'Australia is at 67.1% today'],
+['days', 'Most days to sell a position', '45 days', 'At 10% of average daily volume']
+].map(field);
+const chipCount = Object.keys(sel).filter((k) => sel[k]).length;
+return { groups, dealFields, limitFields, chipCount };
+}
+}
+</script>
+</body>
+</html>

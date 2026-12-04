@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Exposure</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#17191C}
+a{color:#A34A1F}a:hover{color:#7A3615}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #F6F5F1">
+<nav aria-label="Main" style="flex: 1 1 220px; background: #17191C; padding: 24px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px">
+<div style="padding: 4px 12px 24px; display: flex; flex-direction: column; gap: 4px"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 21px; font-weight: 700; color: #FFFFFF; letter-spacing: -0.01em">Grubstake</span><span style="font-size: 12px; color: #B8BBC0">Ironbark Drilling</span></div>
+<a href="Main.dc.html" style="display: flex; align-items: center; min-height: 40px; padding: 0 12px; font-size: 14px; text-decoration: none; color: #D9DBDE; border-radius: 4px">Deal desk</a>
+<a href="Request.dc.html" style="display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 0 12px; font-size: 14px; text-decoration: none; color: #D9DBDE; border-radius: 4px">Requests <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #F2B48E">3</span></a>
+<a href="Terms.dc.html" style="display: flex; align-items: center; min-height: 40px; padding: 0 12px; font-size: 14px; text-decoration: none; color: #D9DBDE; border-radius: 4px">Deals</a>
+<a href="Ledger.dc.html" style="display: flex; align-items: center; min-height: 40px; padding: 0 12px; font-size: 14px; text-decoration: none; color: #D9DBDE; border-radius: 4px">Positions</a>
+<a href="Exposure.dc.html" aria-current="page" style="display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 0 12px; font-size: 14px; text-decoration: none; background: #34373D; color: #FFFFFF; font-weight: 600; border-radius: 4px">Exposure <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #F2A5A5">2</span></a>
+<a href="Onboard-Criteria.dc.html" style="display: flex; align-items: center; min-height: 40px; padding: 0 12px; font-size: 14px; text-decoration: none; color: #D9DBDE; border-radius: 4px">Criteria and limits</a>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px; max-width: 1260px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div>
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #55585E; font-weight: 500">BOOK A$2,830,100 · 6 POSITIONS · DEC 4 CLOSE</div>
+<h1 style="margin: 6px 0 0; font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.02em">Exposure</h1>
+</div>
+<a href="Onboard-Criteria.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; border-radius: 4px; border: 1px solid #17191C; color: #17191C; font: 600 14px 'Inter', sans-serif; padding: 0 18px; text-decoration: none">Edit limits</a>
+</div>
+<div role="status" style="display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 14px 18px; background: #FBEAEA; border: 1px solid #E3A5A5; border-radius: 6px; font-size: 14px; color: #5E1717">
+<b style="color: #A12A2A">2 limit breaches</b><span>Saltbush Gold 27.0% and Banfora Gold 20.8% of book, above your 20% per-company limit.</span><span>Gold is at 59.9%, just under your 60% limit.</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px">
+<div style="padding: 18px 20px; background: #FFFFFF; border: 1px solid #DAD7CE; border-radius: 6px"><div style="font-size: 13px; color: #55585E">Sellable in next 30 days</div><div style="font-family: 'IBM Plex Mono', monospace; font-size: 28px; font-weight: 600; margin-top: 6px">A$1.21M</div><div style="font-size: 13px; color: #55585E; margin-top: 4px">42.9% of book, at 10% of daily volume</div></div>
+<div style="padding: 18px 20px; background: #FFFFFF; border: 1px solid #DAD7CE; border-radius: 6px"><div style="font-size: 13px; color: #55585E">Locked in holds</div><div style="font-family: 'IBM Plex Mono', monospace; font-size: 28px; font-weight: 600; margin-top: 6px">A$1.62M</div><div style="font-size: 13px; color: #55585E; margin-top: 4px">57.1% of book; can't be sold in 30 days</div></div>
+<div style="padding: 18px 20px; background: #FFFFFF; border: 1px solid #DAD7CE; border-radius: 6px"><div style="font-size: 13px; color: #55585E">Owed, not yet issued</div><div style="font-family: 'IBM Plex Mono', monospace; font-size: 28px; font-weight: 600; margin-top: 6px">A$200K</div><div style="font-size: 13px; color: #55585E; margin-top: 4px">1.1M SBG shares, INV-0412</div></div>
+<div style="padding: 18px 20px; background: #FFFFFF; border: 1px solid #DAD7CE; border-radius: 6px"><div style="font-size: 13px; color: #55585E">Taking shares vs cash</div><div style="font-family: 'IBM Plex Mono', monospace; font-size: 28px; font-weight: 600; margin-top: 6px; color: #1F6B45">+4.2%</div><div style="font-size: 13px; color: #55585E; margin-top: 4px">A$2.72M of services now worth A$2.83M</div></div>
+</div>
+<section aria-labelledby="mix-h" style="background: #FFFFFF; border: 1px solid #DAD7CE; border-radius: 6px; padding: 20px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px">
+<h2 id="mix-h" style="margin: 0; font-size: 16px; font-weight: 600">Share of book by {{ dimLabel }}</h2>
+<div role="group" aria-label="Group by" style="display: flex; flex-wrap: wrap; border: 1px solid #DAD7CE; border-radius: 4px; overflow: hidden">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4">
+<button type="button" aria-pressed="{{ t.pressed }}" onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.label }}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 14px">
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="6">
+<div style="display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr) 140px; gap: 16px; align-items: center; font-size: 14px">
+<div style="font-weight: 600">{{ r.label }}</div>
+<div style="position: relative; height: 22px; background: #F0EEE7; border-radius: 3px">
+<div style="{{ r.barStyle }}"></div>
+<div style="{{ r.limitStyle }}" aria-hidden="true"></div>
+</div>
+<div style="text-align: right; font-family: 'IBM Plex Mono', monospace"><span style="font-weight: 600">{{ r.pct }}</span> <span style="color: #55585E">{{ r.value }}</span><div style="{{ r.flagStyle }}">{{ r.flag }}</div></div>
+</div>
+</sc-for>
+</div>
+<p style="margin: 16px 0 0; font-size: 13px; color: #55585E">Vertical mark: your limit for this grouping ({{ limitText }}).</p>
+</section>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section aria-labelledby="liq-h" style="flex: 3 1 560px; min-width: 0; background: #FFFFFF; border: 1px solid #DAD7CE; border-radius: 6px; overflow-x: auto">
+<h2 id="liq-h" style="margin: 0; padding: 16px 20px; font-size: 16px; font-weight: 600; border-bottom: 1px solid #E8E5DC">How fast each position could be sold</h2>
+<table style="width: 100%; min-width: 600px; border-collapse: collapse; font-size: 14px">
+<thead><tr style="text-align: left; font-size: 12px; color: #55585E; font-family: 'IBM Plex Mono', monospace"><th style="padding: 10px 20px; font-weight: 500">COMPANY</th><th style="padding: 10px 12px; font-weight: 500; text-align: right">VALUE</th><th style="padding: 10px 12px; font-weight: 500; text-align: right">DAYS TO SELL</th><th style="padding: 10px 12px; font-weight: 500">HOLD ENDS</th><th style="padding: 10px 20px; font-weight: 500; text-align: right">SELLABLE, 30 DAYS</th></tr></thead>
+<tbody style="font-family: 'IBM Plex Mono', monospace">
+<tr style="border-top: 1px solid #E8E5DC"><td style="padding: 12px 20px; font-family: 'Inter', sans-serif; font-weight: 600">Saltbush Gold</td><td style="padding: 12px; text-align: right">764,400</td><td style="padding: 12px; text-align: right">22</td><td style="padding: 12px">2027-01-15</td><td style="padding: 12px 20px; text-align: right; color: #55585E">0</td></tr>
+<tr style="border-top: 1px solid #E8E5DC"><td style="padding: 12px 20px; font-family: 'Inter', sans-serif; font-weight: 600">Banfora Gold</td><td style="padding: 12px; text-align: right">589,000</td><td style="padding: 12px; text-align: right">31</td><td style="padding: 12px">2027-02-10</td><td style="padding: 12px 20px; text-align: right; color: #55585E">0</td></tr>
+<tr style="border-top: 1px solid #E8E5DC"><td style="padding: 12px 20px; font-family: 'Inter', sans-serif; font-weight: 600">Corella Copper</td><td style="padding: 12px; text-align: right">461,500</td><td style="padding: 12px; text-align: right">20</td><td style="padding: 12px; color: #1F6B45">Free</td><td style="padding: 12px 20px; text-align: right">461,500</td></tr>
+<tr style="border-top: 1px solid #E8E5DC"><td style="padding: 12px 20px; font-family: 'Inter', sans-serif; font-weight: 600">Tanami Copper Gold</td><td style="padding: 12px; text-align: right">410,000</td><td style="padding: 12px; text-align: right">12</td><td style="padding: 12px">2026-12-21</td><td style="padding: 12px 20px; text-align: right">410,000</td></tr>
+<tr style="border-top: 1px solid #E8E5DC"><td style="padding: 12px 20px; font-family: 'Inter', sans-serif; font-weight: 600">Ashanti Ridge Gold</td><td style="padding: 12px; text-align: right">342,000</td><td style="padding: 12px; text-align: right">15</td><td style="padding: 12px; color: #1F6B45">Free</td><td style="padding: 12px 20px; text-align: right">342,000</td></tr>
+<tr style="border-top: 1px solid #E8E5DC"><td style="padding: 12px 20px; font-family: 'Inter', sans-serif; font-weight: 600">Kalbarri Lithium</td><td style="padding: 12px; text-align: right">263,200</td><td style="padding: 12px; text-align: right; color: #A12A2A; font-weight: 600">47</td><td style="padding: 12px">2027-03-02</td><td style="padding: 12px 20px; text-align: right; color: #55585E">0</td></tr>
+<tr style="border-top: 2px solid #17191C; font-weight: 600"><td style="padding: 12px 20px; font-family: 'Inter', sans-serif">Total</td><td style="padding: 12px; text-align: right">2,830,100</td><td style="padding: 12px"></td><td style="padding: 12px"></td><td style="padding: 12px 20px; text-align: right">1,213,500</td></tr>
+</tbody>
+</table>
+<p style="margin: 0; padding: 12px 20px 16px; font-size: 13px; color: #55585E">Days to sell assume you sell no more than 10% of the 30-day average daily volume. Your limit is 45 days. Values in A$.</p>
+</section>
+<section aria-labelledby="cal-h" style="flex: 2 1 300px; min-width: 0; background: #FFFFFF; border: 1px solid #DAD7CE; border-radius: 6px">
+<h2 id="cal-h" style="margin: 0; padding: 16px 20px; font-size: 16px; font-weight: 600; border-bottom: 1px solid #E8E5DC">When holds end</h2>
+<ol style="list-style: none; margin: 0; padding: 8px 20px 16px; font-size: 14px">
+<li style="display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 12px; padding: 12px 0; border-bottom: 1px solid #E8E5DC"><span style="font-family: 'IBM Plex Mono', monospace; font-weight: 600">Dec 21</span><span>Tanami Copper Gold</span><span style="font-family: 'IBM Plex Mono', monospace">A$410K</span></li>
+<li style="display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 12px; padding: 12px 0; border-bottom: 1px solid #E8E5DC"><span style="font-family: 'IBM Plex Mono', monospace; font-weight: 600">Jan 15</span><span>Saltbush Gold · lot 1 of 3</span><span style="font-family: 'IBM Plex Mono', monospace">A$255K</span></li>
+<li style="display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 12px; padding: 12px 0; border-bottom: 1px solid #E8E5DC"><span style="font-family: 'IBM Plex Mono', monospace; font-weight: 600">Feb 10</span><span>Banfora Gold</span><span style="font-family: 'IBM Plex Mono', monospace">A$589K</span></li>
+<li style="display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 12px; padding: 12px 0; border-bottom: 1px solid #E8E5DC"><span style="font-family: 'IBM Plex Mono', monospace; font-weight: 600">Feb 14</span><span>Saltbush Gold · lot 2 of 3</span><span style="font-family: 'IBM Plex Mono', monospace">A$255K</span></li>
+<li style="display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 12px; padding: 12px 0; border-bottom: 1px solid #E8E5DC"><span style="font-family: 'IBM Plex Mono', monospace; font-weight: 600">Mar 2</span><span>Kalbarri Lithium</span><span style="font-family: 'IBM Plex Mono', monospace">A$263K</span></li>
+<li style="display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 12px; padding: 12px 0"><span style="font-family: 'IBM Plex Mono', monospace; font-weight: 600">Mar 15</span><span>Saltbush Gold · lot 3 of 3</span><span style="font-family: 'IBM Plex Mono', monospace">A$255K</span></li>
+</ol>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1350}}'>
+class Component extends DCLogic {
+renderVals() {
+const dim = (this.state && this.state.dim) || 'company';
+const total = 2830100;
+const data = {
+company: { label: 'company', limit: 20, limitText: '20% per company', items: [['Saltbush Gold', 764400], ['Banfora Gold', 589000], ['Corella Copper', 461500], ['Tanami Copper Gold', 410000], ['Ashanti Ridge Gold', 342000], ['Kalbarri Lithium', 263200]] },
+commodity: { label: 'commodity', limit: 60, limitText: '60% per commodity', items: [['Gold', 1695400], ['Copper', 871500], ['Lithium', 263200]] },
+country: { label: 'country', limit: 70, limitText: '70% per country', items: [['Australia', 1899100], ['Burkina Faso', 589000], ['Ghana', 342000]] },
+exchange: { label: 'exchange', limit: null, limitText: 'no limit set', items: [['ASX', 1899100], ['TSXV', 931000]] }
+};
+const d = data[dim];
+const rows = d.items.map(([label, v]) => {
+const p = (v / total) * 100;
+const breach = d.limit !== null && p > d.limit;
+const near = d.limit !== null && !breach && p >= d.limit * 0.9;
+const color = breach ? '#A12A2A' : near ? '#B7791F' : '#3B3F45';
+return {
+label,
+pct: p.toFixed(1) + '%',
+value: 'A$' + Math.round(v / 1000) + 'K',
+barStyle: 'position: absolute; left: 0; top: 0; bottom: 0; width: ' + p.toFixed(1) + '%; background: ' + color + '; border-radius: 3px',
+limitStyle: d.limit === null ? 'display: none' : 'position: absolute; top: -4px; bottom: -4px; left: ' + d.limit + '%; width: 2px; background: #17191C',
+flag: breach ? 'Over limit' : near ? 'Near limit' : '',
+flagStyle: 'font-size: 12px; font-family: Inter, sans-serif; font-weight: 600; color: ' + (breach ? '#A12A2A' : '#7A4F00')
+};
+});
+const tabs = [['company', 'Company'], ['commodity', 'Commodity'], ['country', 'Country'], ['exchange', 'Exchange']].map(([id, label]) => ({
+label,
+pressed: dim === id ? 'true' : 'false',
+pick: () => this.setState({ dim: id }),
+style: 'min-height: 40px; padding: 0 16px; border: 0; font: 600 13px Inter, sans-serif; cursor: pointer; background: ' + (dim === id ? '#17191C' : '#FFFFFF') + '; color: ' + (dim === id ? '#FFFFFF' : '#17191C')
+}));
+return { rows, tabs, dimLabel: d.label, limitText: d.limitText };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Onboarding: import existing positions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#17191C}
+a{color:#A34A1F}a:hover{color:#7A3615}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #A34A1F;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F6F5F1; display: flex; flex-direction: column">
+<header style="background: #17191C; color: #FFFFFF; padding: 16px 32px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700">Grubstake</span>
+<ol aria-label="Setup steps" style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 20px; font-size: 13px">
+<li style="color: #B8BBC0"><span style="font-family: 'IBM Plex Mono', monospace">1</span> Criteria and limits</li>
+<li aria-current="step" style="color: #FFFFFF; font-weight: 600"><span style="font-family: 'IBM Plex Mono', monospace; color: #F2B48E">2</span> Import positions</li>
+</ol>
+</header>
+<main style="width: 100%; max-width: 1180px; margin: 0 auto; padding: 36px 32px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+<div>
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #55585E">STEP 2 OF 2</div>
+<h1 style="margin: 6px 0 8px; font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.02em">Bring in the shares you already hold</h1>
+<p style="margin: 0; font-size: 15px; color: #3E4146; max-width: 680px; line-height: 1.5">Upload the spreadsheet you track positions in. We match each row to a listed company and keep a link to the row it came from.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; padding: 16px 20px; background: #FFFFFF; border: 1px solid #DAD7CE; border-radius: 6px">
+<div style="display: flex; gap: 14px; align-items: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1F6B45" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><path d="M14 3v6h6"></path><path d="M8 13h8M8 17h8"></path></svg><div><div style="font-weight: 600; font-size: 14px">Ironbark equity positions.xlsx</div><div style="font-size: 13px; color: #55585E">Sheet "Holdings" · 4 rows · columns matched automatically</div></div></div>
+<button type="button" style="min-height: 44px; border-radius: 4px; border: 1px solid #17191C; background: #FFFFFF; color: #17191C; font: 600 14px 'Inter', sans-serif; padding: 0 16px; cursor: pointer">Replace file</button>
+</div>
+<section aria-labelledby="rows-h" style="background: #FFFFFF; border: 1px solid #DAD7CE; border-radius: 6px; overflow-x: auto">
+<div style="padding: 16px 20px; border-bottom: 1px solid #E8E5DC; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px"><h2 id="rows-h" style="margin: 0; font-size: 16px; font-weight: 600">Rows to import</h2><span style="font-size: 14px; color: #3E4146"><b>{{ readyCount }} of 4</b> ready</span></div>
+<table style="width: 100%; min-width: 960px; border-collapse: collapse; font-size: 14px">
+<thead><tr style="text-align: left; font-size: 12px; color: #55585E; font-family: 'IBM Plex Mono', monospace"><th style="padding: 10px 20px; font-weight: 500">IN YOUR FILE</th><th style="padding: 10px 12px; font-weight: 500">MATCHED TO</th><th style="padding: 10px 12px; font-weight: 500; text-align: right">SHARES</th><th style="padding: 10px 12px; font-weight: 500; text-align: right">COST (A$)</th><th style="padding: 10px 12px; font-weight: 500">ISSUED</th><th style="padding: 10px 12px; font-weight: 500">HOLD ENDS</th><th style="padding: 10px 20px; font-weight: 500">STATUS</th></tr></thead>
+<tbody>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="4">
+<tr style="border-top: 1px solid #E8E5DC; vertical-align: middle">
+<td style="padding: 12px 20px"><div style="font-weight: 600">{{ r.fileName }}</div><div style="font-size: 12px; color: #55585E; font-family: 'IBM Plex Mono', monospace">Row {{ r.row }} · {{ r.fileTicker }}</div></td>
+<td style="padding: 12px">{{ r.match }}</td>
+<td style="padding: 12px; text-align: right; font-family: 'IBM Plex Mono', monospace">{{ r.shares }}</td>
+<td style="padding: 12px; text-align: right; font-family: 'IBM Plex Mono', monospace">{{ r.cost }}</td>
+<td style="padding: 12px; font-family: 'IBM Plex Mono', monospace">{{ r.issued }}</td>
+<td style="padding: 12px">
+<sc-if value="{{ r.needsDate }}" hint-placeholder-val="{{ false }}">
+<label for="hold-{{ r.row }}" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Hold end date for {{ r.fileName }}</label>
+<input id="hold-{{ r.row }}" type="text" placeholder="YYYY-MM-DD" value="{{ r.holdValue }}" onChange="{{ r.onDate }}" style="width: 130px; min-height: 40px; border: 1px solid #A12A2A; border-radius: 4px; padding: 0 10px; font: 500 14px 'IBM Plex Mono', monospace">
+</sc-if>
+<sc-if value="{{ r.showHold }}" hint-placeholder-val="{{ true }}"><span style="font-family: 'IBM Plex Mono', monospace">{{ r.hold }}</span></sc-if>
+</td>
+<td style="padding: 12px 20px">
+<sc-if value="{{ r.canConfirm }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ r.confirm }}" style="min-height: 40px; border-radius: 4px; border: 1px solid #B7791F; background: #FFF4DB; color: #7A4F00; font: 600 13px 'Inter', sans-serif; padding: 0 12px; cursor: pointer">Confirm match</button></sc-if>
+<span style="{{ r.statusStyle }}">{{ r.status }}</span>
+</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</section>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<a href="Onboard-Criteria.dc.html" style="font-size: 14px; font-weight: 600">Back to criteria</a>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<a href="Main.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; border-radius: 4px; border: 1px solid #DAD7CE; background: #FFFFFF; color: #17191C; font: 600 14px 'Inter', sans-serif; padding: 0 16px; text-decoration: none">Skip for now</a>
+<a href="Ledger.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; border-radius: 4px; background: #A34A1F; color: #FFFFFF; font: 600 14px 'Inter', sans-serif; padding: 0 20px; text-decoration: none">Import {{ readyCount }} positions</a>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+const st = this.state || {};
+const ok = st.ok || {};
+const dates = st.dates || {};
+const src = [
+{ row: 2, fileName: 'Corella Cu', fileTicker: 'CRL', match: 'Corella Copper · ASX:CRL', shares: '6,500,000', cost: '520,000', issued: '2025-11-03', hold: 'Free to sell', kind: 'confirm' },
+{ row: 3, fileName: 'Tanami CG', fileTicker: 'TCG', match: 'Tanami Copper Gold · ASX:TCG', shares: '5,000,000', cost: '300,000', issued: '2026-06-21', hold: '2026-12-21', kind: 'ok' },
+{ row: 4, fileName: 'Ashanti Ridge', fileTicker: 'ARG.V', match: 'Ashanti Ridge Gold · TSXV:ARG', shares: '2,800,000', cost: '560,000', issued: '2025-12-01', hold: 'Free to sell', kind: 'confirm' },
+{ row: 5, fileName: 'Kalbarri Li', fileTicker: 'KLI', match: 'Kalbarri Lithium · ASX:KLI', shares: '2,800,000', cost: '420,000', issued: '2026-09-02', hold: '', kind: 'date' }
+];
+let readyCount = 0;
+const rows = src.map((r) => {
+const date = dates[r.row] || '';
+const ready = r.kind === 'ok' || (r.kind === 'confirm' && ok[r.row]) || (r.kind === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(date));
+if (ready) readyCount += 1;
+let status = 'Ready';
+if (!ready && r.kind === 'confirm') status = 'Name differs from file';
+if (!ready && r.kind === 'date') status = 'Hold end date missing';
+const color = ready ? '#1F6B45' : r.kind === 'date' ? '#A12A2A' : '#7A4F00';
+return Object.assign({}, r, {
+needsDate: r.kind === 'date',
+showHold: r.kind !== 'date',
+holdValue: date,
+onDate: (e) => this.setState({ dates: Object.assign({}, dates, { [r.row]: e.target.value }) }),
+canConfirm: r.kind === 'confirm' && !ok[r.row],
+confirm: () => this.setState({ ok: Object.assign({}, ok, { [r.row]: true }) }),
+status,
+statusStyle: 'display: block; margin-top: 4px; font-size: 12px; font-weight: 600; color: ' + color
+});
+});
+return { rows, readyCount };
+}
+}
+</script>
+</body>
+</html>

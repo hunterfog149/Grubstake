@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Position ledger</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#17191C}
+a{color:#A34A1F}a:hover{color:#7A3615}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #F6F5F1">
+<nav aria-label="Main" style="flex: 1 1 220px; background: #17191C; padding: 24px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px">
+<div style="padding: 4px 12px 24px; display: flex; flex-direction: column; gap: 4px"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 21px; font-weight: 700; color: #FFFFFF; letter-spacing: -0.01em">Grubstake</span><span style="font-size: 12px; color: #B8BBC0">Ironbark Drilling</span></div>
+<a href="Main.dc.html" style="display: flex; align-items: center; min-height: 40px; padding: 0 12px; font-size: 14px; text-decoration: none; color: #D9DBDE; border-radius: 4px">Deal desk</a>
+<a href="Request.dc.html" style="display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 0 12px; font-size: 14px; text-decoration: none; color: #D9DBDE; border-radius: 4px">Requests <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #F2B48E">3</span></a>
+<a href="Terms.dc.html" style="display: flex; align-items: center; min-height: 40px; padding: 0 12px; font-size: 14px; text-decoration: none; color: #D9DBDE; border-radius: 4px">Deals</a>
+<a href="Ledger.dc.html" aria-current="page" style="display: flex; align-items: center; min-height: 40px; padding: 0 12px; font-size: 14px; text-decoration: none; background: #34373D; color: #FFFFFF; font-weight: 600; border-radius: 4px">Positions</a>
+<a href="Exposure.dc.html" style="display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 0 12px; font-size: 14px; text-decoration: none; color: #D9DBDE; border-radius: 4px">Exposure <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #F2A5A5">2</span></a>
+<a href="Onboard-Criteria.dc.html" style="display: flex; align-items: center; min-height: 40px; padding: 0 12px; font-size: 14px; text-decoration: none; color: #D9DBDE; border-radius: 4px">Criteria and limits</a>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px; max-width: 1260px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div>
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #55585E; font-weight: 500">PRICES AT DEC 4 CLOSE · VALUES IN A$</div>
+<h1 style="margin: 6px 0 0; font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.02em">Positions</h1>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<a href="Onboard-Import.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; border-radius: 4px; border: 1px solid #17191C; color: #17191C; font: 600 14px 'Inter', sans-serif; padding: 0 18px; text-decoration: none">Import spreadsheet</a>
+<a href="#sell" style="display: inline-flex; align-items: center; min-height: 44px; border-radius: 4px; background: #A34A1F; color: #FFFFFF; font: 600 14px 'Inter', sans-serif; padding: 0 18px; text-decoration: none">Record a sale</a>
+</div>
+</div>
+<section aria-label="Positions" style="background: #FFFFFF; border: 1px solid #DAD7CE; border-radius: 6px; overflow-x: auto">
+<table style="width: 100%; min-width: 900px; border-collapse: collapse; font-size: 14px">
+<thead><tr style="text-align: left; font-size: 12px; color: #55585E; font-family: 'IBM Plex Mono', monospace; border-bottom: 1px solid #17191C"><th style="padding: 12px 20px; font-weight: 500">COMPANY</th><th style="padding: 12px; font-weight: 500">COMMODITY</th><th style="padding: 12px; font-weight: 500; text-align: right">SHARES</th><th style="padding: 12px; font-weight: 500; text-align: right">COST / SH</th><th style="padding: 12px; font-weight: 500; text-align: right">PRICE</th><th style="padding: 12px; font-weight: 500; text-align: right">COST BASIS</th><th style="padding: 12px; font-weight: 500; text-align: right">VALUE</th><th style="padding: 12px; font-weight: 500; text-align: right">GAIN / LOSS</th><th style="padding: 12px 20px; font-weight: 500">NEXT HOLD ENDS</th></tr></thead>
+<tbody style="font-family: 'IBM Plex Mono', monospace">
+<tr style="border-bottom: 1px solid #E8E5DC"><td style="padding: 14px 20px; font-family: 'Inter', sans-serif"><a href="Invoices.dc.html" style="font-weight: 600; color: #17191C">Saltbush Gold</a><div style="font-size: 12px; color: #55585E; font-family: 'IBM Plex Mono', monospace">ASX:SBG · 3 issuances</div></td><td style="padding: 14px 12px; font-family: 'Inter', sans-serif">Gold</td><td style="padding: 14px 12px; text-align: right">4,200,000</td><td style="padding: 14px 12px; text-align: right">0.150</td><td style="padding: 14px 12px; text-align: right">0.182</td><td style="padding: 14px 12px; text-align: right">630,000</td><td style="padding: 14px 12px; text-align: right; font-weight: 600">764,400</td><td style="padding: 14px 12px; text-align: right; color: #1F6B45">+134,400</td><td style="padding: 14px 20px">2027-01-15</td></tr>
+<tr style="border-bottom: 1px solid #E8E5DC"><td style="padding: 14px 20px; font-family: 'Inter', sans-serif"><a href="Approvals.dc.html" style="font-weight: 600; color: #17191C">Banfora Gold</a><div style="font-size: 12px; color: #55585E; font-family: 'IBM Plex Mono', monospace">TSXV:BFG · 1 issuance</div></td><td style="padding: 14px 12px; font-family: 'Inter', sans-serif">Gold</td><td style="padding: 14px 12px; text-align: right">3,100,000</td><td style="padding: 14px 12px; text-align: right">0.150</td><td style="padding: 14px 12px; text-align: right">0.190</td><td style="padding: 14px 12px; text-align: right">465,000</td><td style="padding: 14px 12px; text-align: right; font-weight: 600">589,000</td><td style="padding: 14px 12px; text-align: right; color: #1F6B45">+124,000</td><td style="padding: 14px 20px">2027-02-10</td></tr>
+<tr style="border-bottom: 1px solid #E8E5DC"><td style="padding: 14px 20px; font-family: 'Inter', sans-serif"><span style="font-weight: 600">Corella Copper</span><div style="font-size: 12px; color: #55585E; font-family: 'IBM Plex Mono', monospace">ASX:CRL · imported</div></td><td style="padding: 14px 12px; font-family: 'Inter', sans-serif">Copper</td><td style="padding: 14px 12px; text-align: right">6,500,000</td><td style="padding: 14px 12px; text-align: right">0.080</td><td style="padding: 14px 12px; text-align: right">0.071</td><td style="padding: 14px 12px; text-align: right">520,000</td><td style="padding: 14px 12px; text-align: right; font-weight: 600">461,500</td><td style="padding: 14px 12px; text-align: right; color: #A12A2A">−58,500</td><td style="padding: 14px 20px; color: #1F6B45; font-family: 'Inter', sans-serif">Free to sell</td></tr>
+<tr style="border-bottom: 1px solid #E8E5DC"><td style="padding: 14px 20px; font-family: 'Inter', sans-serif"><span style="font-weight: 600">Tanami Copper Gold</span><div style="font-size: 12px; color: #55585E; font-family: 'IBM Plex Mono', monospace">ASX:TCG · imported</div></td><td style="padding: 14px 12px; font-family: 'Inter', sans-serif">Copper</td><td style="padding: 14px 12px; text-align: right">5,000,000</td><td style="padding: 14px 12px; text-align: right">0.060</td><td style="padding: 14px 12px; text-align: right">0.082</td><td style="padding: 14px 12px; text-align: right">300,000</td><td style="padding: 14px 12px; text-align: right; font-weight: 600">410,000</td><td style="padding: 14px 12px; text-align: right; color: #1F6B45">+110,000</td><td style="padding: 14px 20px">2026-12-21</td></tr>
+<tr style="border-bottom: 1px solid #E8E5DC"><td style="padding: 14px 20px; font-family: 'Inter', sans-serif"><span style="font-weight: 600">Ashanti Ridge Gold</span><div style="font-size: 12px; color: #55585E; font-family: 'IBM Plex Mono', monospace">TSXV:ARG · imported</div></td><td style="padding: 14px 12px; font-family: 'Inter', sans-serif">Gold</td><td style="padding: 14px 12px; text-align: right">1,900,000</td><td style="padding: 14px 12px; text-align: right">0.200</td><td style="padding: 14px 12px; text-align: right">0.180</td><td style="padding: 14px 12px; text-align: right">380,000</td><td style="padding: 14px 12px; text-align: right; font-weight: 600">342,000</td><td style="padding: 14px 12px; text-align: right; color: #A12A2A">−38,000</td><td style="padding: 14px 20px; color: #1F6B45; font-family: 'Inter', sans-serif">Free to sell</td></tr>
+<tr style="border-bottom: 1px solid #E8E5DC"><td style="padding: 14px 20px; font-family: 'Inter', sans-serif"><span style="font-weight: 600">Kalbarri Lithium</span><div style="font-size: 12px; color: #55585E; font-family: 'IBM Plex Mono', monospace">ASX:KLI · imported</div></td><td style="padding: 14px 12px; font-family: 'Inter', sans-serif">Lithium</td><td style="padding: 14px 12px; text-align: right">2,800,000</td><td style="padding: 14px 12px; text-align: right">0.150</td><td style="padding: 14px 12px; text-align: right">0.094</td><td style="padding: 14px 12px; text-align: right">420,000</td><td style="padding: 14px 12px; text-align: right; font-weight: 600">263,200</td><td style="padding: 14px 12px; text-align: right; color: #A12A2A">−156,800</td><td style="padding: 14px 20px">2027-03-02</td></tr>
+<tr style="font-weight: 600"><td style="padding: 14px 20px; font-family: 'Inter', sans-serif">Total</td><td></td><td></td><td></td><td></td><td style="padding: 14px 12px; text-align: right">2,715,000</td><td style="padding: 14px 12px; text-align: right">2,830,100</td><td style="padding: 14px 12px; text-align: right; color: #1F6B45">+115,100</td><td></td></tr>
+</tbody>
+</table>
+</section>
+<p style="margin: -12px 0 0; font-size: 13px; color: #55585E">Cost basis is the value of the services paid in shares. Each share traces to a signed agreement and an invoice; imported positions show the spreadsheet row they came from.</p>
+<section id="sell" aria-labelledby="act-h" style="background: #FFFFFF; border: 1px solid #DAD7CE; border-radius: 6px; overflow-x: auto">
+<h2 id="act-h" style="margin: 0; padding: 16px 20px; font-size: 16px; font-weight: 600; border-bottom: 1px solid #E8E5DC">Ledger activity</h2>
+<table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px">
+<thead><tr style="text-align: left; font-size: 12px; color: #55585E; font-family: 'IBM Plex Mono', monospace"><th style="padding: 10px 20px; font-weight: 500">DATE</th><th style="padding: 10px 12px; font-weight: 500">ENTRY</th><th style="padding: 10px 12px; font-weight: 500">COMPANY</th><th style="padding: 10px 12px; font-weight: 500; text-align: right">SHARES</th><th style="padding: 10px 12px; font-weight: 500; text-align: right">PRICE</th><th style="padding: 10px 20px; font-weight: 500">SOURCE</th></tr></thead>
+<tbody>
+<tr style="border-top: 1px solid #E8E5DC"><td style="padding: 12px 20px; font-family: 'IBM Plex Mono', monospace">2026-11-28</td><td style="padding: 12px"><span style="font-size: 12px; font-weight: 600; color: #7A4F00; border: 1px solid #E2BE6B; background: #FFF4DB; padding: 2px 8px; border-radius: 3px">Owed</span></td><td style="padding: 12px">Saltbush Gold</td><td style="padding: 12px; text-align: right; font-family: 'IBM Plex Mono', monospace">+1,100,000</td><td style="padding: 12px; text-align: right; font-family: 'IBM Plex Mono', monospace">0.180</td><td style="padding: 12px 20px"><a href="Invoices.dc.html">INV-0412</a> · not counted until issued</td></tr>
+<tr style="border-top: 1px solid #E8E5DC"><td style="padding: 12px 20px; font-family: 'IBM Plex Mono', monospace">2026-11-18</td><td style="padding: 12px"><span style="font-size: 12px; font-weight: 600; color: #17191C; border: 1px solid #17191C; padding: 2px 8px; border-radius: 3px">Sale</span></td><td style="padding: 12px">Ashanti Ridge Gold</td><td style="padding: 12px; text-align: right; font-family: 'IBM Plex Mono', monospace">−900,000</td><td style="padding: 12px; text-align: right; font-family: 'IBM Plex Mono', monospace">0.190</td><td style="padding: 12px 20px">Broker note · realized −A$9,000</td></tr>
+<tr style="border-top: 1px solid #E8E5DC"><td style="padding: 12px 20px; font-family: 'IBM Plex Mono', monospace">2026-09-15</td><td style="padding: 12px"><span style="font-size: 12px; font-weight: 600; color: #1F6B45; border: 1px solid #9FCCB1; background: #E6F2EA; padding: 2px 8px; border-radius: 3px">Issued</span></td><td style="padding: 12px">Saltbush Gold</td><td style="padding: 12px; text-align: right; font-family: 'IBM Plex Mono', monospace">+1,400,000</td><td style="padding: 12px; text-align: right; font-family: 'IBM Plex Mono', monospace">0.150</td><td style="padding: 12px 20px"><a href="Invoices.dc.html">INV-0398</a> · agreement v3</td></tr>
+<tr style="border-top: 1px solid #E8E5DC"><td style="padding: 12px 20px; font-family: 'IBM Plex Mono', monospace">2026-08-14</td><td style="padding: 12px"><span style="font-size: 12px; font-weight: 600; color: #1F6B45; border: 1px solid #9FCCB1; background: #E6F2EA; padding: 2px 8px; border-radius: 3px">Issued</span></td><td style="padding: 12px">Saltbush Gold</td><td style="padding: 12px; text-align: right; font-family: 'IBM Plex Mono', monospace">+1,400,000</td><td style="padding: 12px; text-align: right; font-family: 'IBM Plex Mono', monospace">0.150</td><td style="padding: 12px 20px"><a href="Invoices.dc.html">INV-0390</a> · agreement v3</td></tr>
+</tbody>
+</table>
+<p style="margin: 0; padding: 12px 20px 16px; font-size: 13px; color: #55585E">Entries are never edited. A correction is a new entry with a reason, linked to the one it fixes.</p>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
