@@ -10,7 +10,7 @@ import { buildLots, type LedgerRow } from './calc/positions';
 import { cashRunwayMonths, changeSinceRaise, marketCap } from './calc/screening';
 import { changedTerms, type TermField, type TermValues } from './calc/terms';
 import { addDays, type ISODate } from './calc/util';
-import { getExposure } from './data';
+import { getExposure, saleFees } from './data';
 import { int, price, shortDate } from './format';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -146,7 +146,8 @@ export async function getCompanyProfile(companyId: string) {
       : [],
   ]);
 
-  const rows: LedgerRow[] = entries.map((e) => ({ id: e.id, companyId: e.companyId, entryType: e.entryType, entryDate: e.entryDate, shares: e.shares, price: num(e.price), costAmount: num(e.costAmount), holdUntil: e.holdUntil }));
+  const fees = await saleFees(entries);
+  const rows: LedgerRow[] = entries.map((e) => ({ id: e.id, companyId: e.companyId, entryType: e.entryType, entryDate: e.entryDate, shares: e.shares, price: num(e.price), costAmount: num(e.costAmount), holdUntil: e.holdUntil, fees: fees.get(e.id) }));
   const realized = new Map(buildLots(rows).sales.map((x) => [x.sourceId, x.realizedGain]));
 
   const sourceOf = (e: (typeof entries)[number]): { label: string; dealId: string | null } => {

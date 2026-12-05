@@ -1,10 +1,11 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Briefcase, ExternalLink, FileClock, Handshake, Inbox, LockOpen, PieChart, Timer, TrendingUp } from 'lucide-react';
-import { SectionCard, StatCard, StatGrid, tableClass } from '@/components/Page';
+import { Briefcase, ExternalLink, FileClock, HandCoins, Handshake, Inbox, LockOpen, PieChart, Plus, Timer, TrendingUp } from 'lucide-react';
+import { Notice, SectionCard, StatCard, StatGrid, tableClass } from '@/components/Page';
 import { PriceHistory } from '@/components/PriceHistory';
 import { Shell } from '@/components/Shell';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -22,7 +23,7 @@ const entryBadge = { imported: ['Imported', 'secondary'], issued: ['Issued', 'su
 
 export default async function CompanyPage(props: PageProps<'/companies/[id]'>) {
   const { id } = await props.params;
-  const { tab } = await props.searchParams;
+  const { tab, done } = await props.searchParams;
   const p = await getCompanyProfile(id);
   if (!p) notFound();
 
@@ -104,6 +105,9 @@ export default async function CompanyPage(props: PageProps<'/companies/[id]'>) {
         )}
       </StatGrid>
 
+      {done === 'holding' && <Notice>Holding added. It is now a lot in the ledger below, with its own cost and hold date.</Notice>}
+      {done === 'sale' && <Notice>Sale recorded against your oldest lots first. The realized gain is in the ledger below.</Notice>}
+
       <Tabs defaultValue={defaultTab} className="gap-4">
         <TabsList>
           <TabsTrigger value="position">Position</TabsTrigger>
@@ -144,7 +148,12 @@ function PositionTab({ p }: { p: CompanyProfile }) {
         <Card className="items-center gap-2 px-6 py-10 text-center">
           <Briefcase className="size-6 text-muted-foreground" aria-hidden="true" />
           <p className="font-medium">You don&apos;t hold {company.name} shares</p>
-          <p className="max-w-md text-sm text-muted-foreground">Shares appear here once they are issued under a deal or imported from your spreadsheet.</p>
+          <p className="max-w-md text-sm text-muted-foreground">Shares appear here once they are issued under a deal, or when you add a holding you already have.</p>
+          <Button className="mt-2" asChild>
+            <Link href={`/positions/new?company=${company.id}`}>
+              <Plus /> Add a holding
+            </Link>
+          </Button>
         </Card>
         {chart}
       </>
@@ -154,6 +163,18 @@ function PositionTab({ p }: { p: CompanyProfile }) {
   const slow = p.limits.maxDaysToSell !== null && (position.daysToSell ?? 0) > p.limits.maxDaysToSell;
   return (
     <>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" asChild>
+          <Link href={`/positions/sale?company=${company.id}`}>
+            <HandCoins /> Record sale
+          </Link>
+        </Button>
+        <Button variant="outline" asChild>
+          <Link href={`/positions/new?company=${company.id}`}>
+            <Plus /> Add holding
+          </Link>
+        </Button>
+      </div>
       {chart}
 
       <div className="grid gap-6 xl:grid-cols-5">

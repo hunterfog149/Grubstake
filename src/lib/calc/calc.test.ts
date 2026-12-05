@@ -120,6 +120,14 @@ describe('positions', () => {
     expect(sales[0].realizedGain).toBe(-9_000);
   });
 
+  it('#12 takes sale fees off the proceeds before the realized gain', () => {
+    const rows: LedgerRow[] = [
+      { id: 'c', companyId: 'CRL', entryType: 'imported', entryDate: '2025-11-03', shares: 6_500_000, price: 0.08, costAmount: 520_000, holdUntil: '2026-05-03' },
+      { id: 's', companyId: 'CRL', entryType: 'sold', entryDate: '2026-12-04', shares: -500_000, price: 0.075, costAmount: null, holdUntil: null, fees: 100 },
+    ];
+    expect(buildLots(rows).sales[0]).toMatchObject({ proceeds: 37_400, costOfSharesSold: 40_000, realizedGain: -2_600 });
+  });
+
   it('rejects a ledger that sells more than it holds', () => {
     expect(() => buildLots([{ ...arg[1], shares: -3_000_000 }])).toThrow();
   });

@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { CalendarDays } from 'lucide-react';
 import { AppSidebar } from '@/components/AppSidebar';
+import { NewMenu } from '@/components/NewMenu';
 import { SearchCommand } from '@/components/SearchCommand';
 import { Separator } from '@/components/ui/separator';
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
@@ -26,12 +27,13 @@ export async function Shell({ orgName, overLimits, asOf, children }: { orgName: 
           <div className="flex shrink-0 justify-center sm:w-full sm:max-w-md">
             <SearchCommand docs={searchDocs} />
           </div>
-          <div className="flex min-w-0 flex-1 justify-end">
-            <span className="inline-flex items-center gap-1.5 text-xs whitespace-nowrap text-muted-foreground">
+          <div className="flex min-w-0 flex-1 items-center justify-end gap-3">
+            <span className="hidden items-center gap-1.5 text-xs whitespace-nowrap text-muted-foreground md:inline-flex">
               <CalendarDays className="size-3.5" />
               <span className="xl:hidden">{mediumDate(asOf)}</span>
               <span className="hidden xl:inline">Prices as of {longDate(asOf)}</span>
             </span>
+            <NewMenu />
           </div>
         </header>
         <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 p-4 md:p-6 lg:p-8">{children}</main>

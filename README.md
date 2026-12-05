@@ -41,9 +41,10 @@ Built so far, running on Postgres with sample data:
 - **Exposure.** Share of book by company, commodity, country and exchange against the contractor's limits; how much could be sold in the next 30 trading days; when holds end.
 - **Company profiles.** One page per company with the position, every deal (terms with version changes, exchange approval steps, invoices and issuances, milestones, history) and its filings.
 - **Search** across companies, deals and positions from the top bar.
+- **Entering positions.** Add a holding, import a spreadsheet (each row is matched to a listed company and reviewed before anything is added), and record sales, which are refused if the shares are still in a hold.
 - **All 31 calculations from the spec** (invoice splits, issue prices, shares owed, cost basis, liquidity, limits and more), tested and computed with exact decimal arithmetic.
 
-Next: sign-in with data separated by organization, the request and screening screens, the interactive term sheet builder, exchange approvals, invoice and issuance entry, onboarding with spreadsheet import, the junior's request form, and live market data and filings feeds.
+Next: sign-in with data separated by organization, the request and screening screens, the interactive term sheet builder, exchange approvals, invoice and issuance entry, adding deals and companies by hand, contractor criteria and limits, the junior's request form, and live market data and filings feeds.
 
 ## Market
 

@@ -50,6 +50,18 @@ export async function getLimits(orgId: string): Promise<Limits> {
 
 type Company = typeof s.companies.$inferSelect;
 
+/**
+ * Fees on each sale ledger entry, from the sales row it came from. Ledger entries don't carry fees, so
+ * realized gains (#12) must add them back from here: proceeds are shares × price less fees.
+ */
+export async function saleFees(entries: { id: string; entryType: string; sourceType: string; sourceId: string | null }[]): Promise<Map<string, number>> {
+  const saleIds = entries.filter((e) => e.entryType === 'sold' && e.sourceType === 'sale' && e.sourceId).map((e) => e.sourceId!);
+  if (saleIds.length === 0) return new Map();
+  const rows = await db.select({ id: s.sales.id, fees: s.sales.fees }).from(s.sales).where(inArray(s.sales.id, saleIds));
+  const feeBySale = new Map(rows.map((r) => [r.id, Number(r.fees)]));
+  return new Map(entries.flatMap((e) => (e.sourceId && feeBySale.has(e.sourceId) ? [[e.id, feeBySale.get(e.sourceId)!] as const] : [])));
+}
+
 /** Latest close on or before asOf, in the reporting currency (#10), plus recent volumes and closes. */
 async function marketFor(companies: Company[], asOf: ISODate, reportingCcy: string) {
   const ids = companies.map((c) => c.id);
@@ -194,10 +206,11 @@ export async function getPositions() {
   const companies = companyIds.length ? await db.select().from(s.companies).where(inArray(s.companies.id, companyIds)) : [];
   const nameById = new Map(companies.map((c) => [c.id, c.name]));
 
-  // Realized gains come from replaying each company's ledger (#12).
+  // Realized gains come from replaying each company's ledger (#12), with each sale's fees.
+  const fees = await saleFees(entries);
   const realized = new Map<string, number>();
   for (const id of companyIds) {
-    const rows = entries.filter((e) => e.companyId === id).map((e) => ({ id: e.id, companyId: e.companyId, entryType: e.entryType, entryDate: e.entryDate, shares: e.shares, price: num(e.price), costAmount: num(e.costAmount), holdUntil: e.holdUntil }));
+    const rows = entries.filter((e) => e.companyId === id).map((e) => ({ id: e.id, companyId: e.companyId, entryType: e.entryType, entryDate: e.entryDate, shares: e.shares, price: num(e.price), costAmount: num(e.costAmount), holdUntil: e.holdUntil, fees: fees.get(e.id) }));
     for (const sale of buildLots(rows).sales) realized.set(sale.sourceId, sale.realizedGain);
   }
 

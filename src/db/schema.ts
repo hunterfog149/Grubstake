@@ -41,7 +41,7 @@ export const agreementStatus = pgEnum('agreement_status', ['negotiating', 'signe
 export const stepStatus = pgEnum('step_status', ['pending', 'done']);
 export const matchStatus = pgEnum('match_status', ['matched', 'mismatch']);
 export const importStatus = pgEnum('import_status', ['uploaded', 'reviewing', 'imported']);
-export const importRowStatus = pgEnum('import_row_status', ['matched', 'needs_confirm', 'missing_field', 'confirmed', 'imported']);
+export const importRowStatus = pgEnum('import_row_status', ['matched', 'needs_confirm', 'missing_field', 'no_match', 'confirmed', 'imported']);
 export const ledgerEntryType = pgEnum('ledger_entry_type', ['imported', 'issued', 'sold', 'correction']);
 export const alertType = pgEnum('alert_type', ['limit', 'hold', 'price', 'news', 'issuance_due']);
 // Term sheet fields (docs: Term Sheet Fields draft). A placement-price basis can be added later.

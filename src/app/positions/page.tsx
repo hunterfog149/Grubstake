@@ -1,8 +1,10 @@
-import { Briefcase, Coins, LockOpen, TrendingUp } from 'lucide-react';
-import { CompanyCell, CompanyLink, PageHeader, SectionCard, StatCard, StatGrid, tableClass } from '@/components/Page';
+import Link from 'next/link';
+import { Briefcase, Coins, FileSpreadsheet, HandCoins, LockOpen, Plus, TrendingUp } from 'lucide-react';
+import { CompanyCell, CompanyLink, Notice, PageHeader, SectionCard, StatCard, StatGrid, tableClass } from '@/components/Page';
 import { Shell } from '@/components/Shell';
 import { Sparkline } from '@/components/Sparkline';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { getPositions } from '@/lib/data';
 import { aud, audSigned, int, mediumDate, pct, price, shortDate, signed } from '@/lib/format';
@@ -13,7 +15,8 @@ export const dynamic = 'force-dynamic';
 
 const kindBadge = { Owed: 'warning', Sale: 'outline', Issued: 'success', Imported: 'secondary', Correction: 'danger' } as const;
 
-export default async function Positions() {
+export default async function Positions(props: PageProps<'/positions'>) {
+  const { imported } = await props.searchParams;
   const d = await getPositions();
   const freeCount = d.positions.filter((p) => !p.nextHoldEnd).length;
 
@@ -33,7 +36,30 @@ export default async function Positions() {
 
   return (
     <Shell orgName={d.org.name} overLimits={d.overCount} asOf={d.asOf}>
-      <PageHeader title="Positions" description={`Shares you hold, valued at the ${shortDate(d.asOf)} close. Values in A$.`} />
+      <PageHeader title="Positions" description={`Shares you hold, valued at the ${shortDate(d.asOf)} close. Values in A$.`}>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" asChild>
+            <Link href="/positions/import">
+              <FileSpreadsheet /> Import spreadsheet
+            </Link>
+          </Button>
+          <Button variant="outline" asChild>
+            <Link href="/positions/sale">
+              <HandCoins /> Record sale
+            </Link>
+          </Button>
+          <Button asChild>
+            <Link href="/positions/new">
+              <Plus /> Add holding
+            </Link>
+          </Button>
+        </div>
+      </PageHeader>
+      {typeof imported === 'string' && Number(imported) > 0 && (
+        <Notice>
+          Imported {imported} row{imported === '1' ? '' : 's'}. Each is now a lot in your positions, traced back to its row in the file.
+        </Notice>
+      )}
 
       <StatGrid>
         <StatCard icon={Briefcase} label="Book value" value={aud(d.summary.book)} sub={`${d.positions.length} positions`} />

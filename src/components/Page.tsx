@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowUpRight, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, type LucideIcon } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 
@@ -68,6 +68,16 @@ export function SectionCard({ title, description, action, footer, className, chi
 
 /** Table styling shared by every SectionCard table: aligned to the card's padding, quiet headers. */
 export const tableClass = '[&_tr>*:first-child]:pl-6 [&_tr>*:last-child]:pr-6 [&_th]:h-9 [&_th]:text-xs [&_th]:font-medium [&_th]:text-muted-foreground [&_td]:py-3';
+
+/** Confirmation after a form saves, shown at the top of the page it returns to. */
+export function Notice({ children }: { children: React.ReactNode }) {
+  return (
+    <div role="status" className="flex gap-2.5 rounded-xl border border-success/20 bg-success-soft px-4 py-3 text-sm">
+      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
+      <span>{children}</span>
+    </div>
+  );
+}
 
 /** Link to a company's profile (position, deals and filings). */
 export const companyHref = (companyId: string, tab?: 'position' | 'deals' | 'company') => `/companies/${companyId}${tab ? `?tab=${tab}` : ''}`;
