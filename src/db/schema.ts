@@ -20,6 +20,7 @@ import {
   numeric,
   jsonb,
   pgEnum,
+  boolean,
   uniqueIndex,
   index,
   type AnyPgColumn,
@@ -43,6 +44,14 @@ export const importStatus = pgEnum('import_status', ['uploaded', 'reviewing', 'i
 export const importRowStatus = pgEnum('import_row_status', ['matched', 'needs_confirm', 'missing_field', 'confirmed', 'imported']);
 export const ledgerEntryType = pgEnum('ledger_entry_type', ['imported', 'issued', 'sold', 'correction']);
 export const alertType = pgEnum('alert_type', ['limit', 'hold', 'price', 'news', 'issuance_due']);
+// Term sheet fields (docs: Term Sheet Fields draft). A placement-price basis can be added later.
+export const pricingBasis = pgEnum('pricing_basis', ['vwap', 'close', 'fixed']);
+export const pricingAnchor = pgEnum('pricing_anchor', ['invoice_date', 'approval_date']);
+export const fxBasis = pgEnum('fx_basis', ['anchor_date', 'fixed']);
+// Hold type is recorded, not enforced: every hold uses hold_months until statutory periods are confirmed by counsel.
+export const holdType = pgEnum('hold_type', ['statutory', 'voluntary_escrow', 'none']);
+export const issueFailure = pgEnum('issue_failure', ['pay_cash', 'defer', 'terminate']);
+export const milestoneStatus = pgEnum('milestone_status', ['pending', 'met', 'waived']);
 
 // ---------- Tenants and people ----------
 
@@ -243,6 +252,36 @@ export const agreementVersions = pgTable(
     issueWithinBdays: integer('issue_within_bdays').notNull(),
     holdMonths: integer('hold_months').notNull(),
     invoicingBasis: text('invoicing_basis').notNull().default('monthly_by_metres'),
+    // Pricing (#2): basis, the date the window ends before, and the price for fixed-price deals.
+    pricingBasis: pricingBasis('pricing_basis').notNull().default('vwap'),
+    pricingAnchor: pricingAnchor('pricing_anchor').notNull().default('approval_date'),
+    fixedPrice: price('fixed_price'),
+    // Currency (#1-3): what the work is billed in, and the rate that converts it to the share's currency.
+    invoiceCurrency: text('invoice_currency').notNull().default('AUD'),
+    fxBasis: fxBasis('fx_basis').notNull().default('anchor_date'),
+    fxFixedRate: numeric('fx_fixed_rate', { precision: 14, scale: 8 }),
+    // Scope and payment (#1): invoice items always paid in cash, and when cash is due.
+    cashOnlyItems: text('cash_only_items').array().notNull().default([]),
+    cashPaymentDays: integer('cash_payment_days').notNull().default(30),
+    lateInterestPct: pct('late_interest_pct'),
+    // Limits (#1, #3): caps in shares and as a % of shares on issue, besides share_cap_amount. The lowest applies.
+    shareCapShares: shares('share_cap_shares'),
+    shareCapPctIssued: pct('share_cap_pct_issued'),
+    // Invoice approval (#2, #4): deadline, and whether an invoice counts as approved when it passes.
+    approvalWithinBdays: integer('approval_within_bdays'),
+    deemedApproval: boolean('deemed_approval').notNull().default(false),
+    // Issuance (#5): the kind of hold (hold_months sets its length) and who receives the shares.
+    holdType: holdType('hold_type').notNull().default('voluntary_escrow'),
+    shareRecipient: text('share_recipient'),
+    // Conditions and fallback.
+    requiresShareholderApproval: boolean('requires_shareholder_approval').notNull().default(false),
+    requiresExchangeAcceptance: boolean('requires_exchange_acceptance').notNull().default(false),
+    issueFailure: issueFailure('issue_failure').notNull().default('pay_cash'),
+    issueFailureCashBdays: integer('issue_failure_cash_bdays'),
+    // Schedule.
+    startDate: date('start_date'),
+    expectedMonths: integer('expected_months'),
+    minMetres: integer('min_metres'),
     contractorApprovedAt: timestamp('contractor_approved_at', { withTimezone: true }),
     juniorApprovedAt: timestamp('junior_approved_at', { withTimezone: true }),
   },
@@ -303,6 +342,12 @@ export const invoices = pgTable(
     cashAmount: money('cash_amount'),
     sharesOwed: shares('shares_owed'),
     issueDueBy: date('issue_due_by'),
+    // Also frozen at approval: which version's terms priced it, the amount the share % applied to
+    // (total less cash-only items; null = the whole total), the FX rate used, and whether approval was deemed.
+    termsVersionId: uuid('terms_version_id').references(() => agreementVersions.id),
+    shareEligibleAmount: money('share_eligible_amount'),
+    fxRate: numeric('fx_rate', { precision: 14, scale: 8 }),
+    deemedApproved: boolean('deemed_approved').notNull().default(false),
   },
   (t) => [uniqueIndex('invoices_agreement_no').on(t.agreementId, t.invoiceNo)],
 );
@@ -317,6 +362,36 @@ export const issuances = pgTable('issuances', {
   registryDocumentId: uuid('registry_document_id').references(() => documents.id),
   matchStatus: matchStatus('match_status').notNull(),
 });
+
+// Milestones as agreed in one version (tracking only: dates and status, no share or cash release).
+export const milestones = pgTable(
+  'milestones',
+  {
+    id: id(),
+    createdAt: createdAt(),
+    agreementVersionId: uuid('agreement_version_id').notNull().references(() => agreementVersions.id),
+    seq: integer('seq').notNull(),
+    title: text('title').notNull(),
+    dueBy: date('due_by'),
+    metresTarget: integer('metres_target'),
+  },
+  (t) => [uniqueIndex('milestones_version_seq').on(t.agreementVersionId, t.seq)],
+);
+
+// Whether each milestone was met, once per agreement across versions (matched on seq).
+export const milestoneProgress = pgTable(
+  'milestone_progress',
+  {
+    id: id(),
+    createdAt: createdAt(),
+    agreementId: uuid('agreement_id').notNull().references(() => agreements.id),
+    seq: integer('seq').notNull(),
+    status: milestoneStatus('status').notNull().default('pending'),
+    metOn: date('met_on'),
+    documentId: uuid('document_id').references(() => documents.id),
+  },
+  (t) => [uniqueIndex('milestone_progress_agreement_seq').on(t.agreementId, t.seq)],
+);
 
 // ---------- Imports, sales and the ledger ----------
 

@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { Deal, DealStage, Terms } from '@/lib/company';
 import type { TermField } from '@/lib/calc/terms';
-import { int, mediumDate, price, shortDate } from '@/lib/format';
+import { int, mediumDate, pct, price, shortDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 export const stageBadge: Record<DealStage, { label: string; variant: 'success' | 'warning' | 'outline' | 'secondary' }> = {
@@ -22,17 +22,110 @@ const STAGES: { id: DealStage; label: string }[] = [
   { id: 'closed', label: 'Closed' },
 ];
 
-/** The term sheet as rows; each row lists the fields that, when changed, mark it as changed. */
-function termRows(t: Terms): { label: string; fields: TermField[]; value: string }[] {
+const ccySign = (c: string) => (c === 'AUD' ? 'A$' : c === 'CAD' ? 'C$' : `${c} `);
+const ITEM: Record<string, string> = { mobilisation: 'Mobilisation', standby: 'Standby', consumables: 'Consumables', gst: 'GST' };
+const HOLD: Record<string, string> = { statutory: 'Statutory hold', voluntary_escrow: 'Voluntary escrow', none: 'No hold' };
+const FAILURE: Record<string, string> = { pay_cash: 'Share part paid in cash', defer: 'Shares stay owed until they can be issued', terminate: 'Either side can end the agreement' };
+
+type Row = { label: string; fields: TermField[]; value: React.ReactNode; text: string };
+type Section = { title: string; rows: Row[] };
+const row = (label: string, fields: TermField[], text: string, value?: React.ReactNode): Row => ({ label, fields, text, value: value ?? text });
+
+function capText(t: Terms, ic: string): string {
+  const caps = [
+    t.shareCapAmount !== null ? `${ic}${int(t.shareCapAmount)} of shares` : null,
+    t.shareCapShares !== null ? `${int(t.shareCapShares)} shares` : null,
+    t.shareCapPctIssued !== null ? `${t.shareCapPctIssued}% of shares on issue` : null,
+  ].filter((c): c is string => c !== null);
+  if (caps.length === 0) return 'No cap';
+  return caps.length === 1 ? `${caps[0]} at most` : `${caps.join(' or ')}, whichever is lower`;
+}
+
+/** The term sheet in the order the agreement reads. Each row names the fields that mark it as changed (#29). */
+function termSections(t: Terms, shareCurrency: string): Section[] {
+  const ic = ccySign(t.invoiceCurrency);
+  const basis =
+    t.pricingBasis === 'fixed'
+      ? `Fixed at ${ccySign(shareCurrency)}${price(t.fixedPrice)}`
+      : `${t.pricingBasis === 'close' ? 'Last close' : `${t.vwapDays}-day VWAP`} before the ${t.pricingAnchor === 'invoice_date' ? 'invoice date' : 'day the invoice is approved'}${t.discountPct ? `, less ${t.discountPct}%` : ''}`;
+  const schedule = [t.startDate ? `Starts ${mediumDate(t.startDate)}` : null, t.expectedMonths ? `about ${t.expectedMonths} months` : null].filter(Boolean).join(', ');
   return [
-    { label: 'Program', fields: ['metres', 'budget'], value: `${int(t.metres)} m, up to A$${int(t.budget)}` },
-    { label: 'Paid in shares', fields: ['sharePct'], value: `${t.sharePct}% · A$${int((t.budget * t.sharePct) / 100)}` },
-    { label: 'Share price', fields: ['vwapDays', 'discountPct'], value: `${t.vwapDays}-day VWAP before each invoice${t.discountPct ? `, less ${t.discountPct}%` : ''}` },
-    { label: 'Floor price', fields: ['floorPrice'], value: t.floorPrice !== null ? `A$${price(t.floorPrice)}; below it, the share part is paid in cash` : 'None' },
-    { label: 'Most shares issued', fields: ['shareCapAmount'], value: t.shareCapAmount !== null ? `A$${int(t.shareCapAmount)} of shares at most` : 'No cap' },
-    { label: 'Issue shares within', fields: ['issueWithinBdays'], value: `${t.issueWithinBdays} business days of invoice approval` },
-    { label: 'Hold period', fields: ['holdMonths'], value: `${t.holdMonths} months from each issue` },
-    { label: 'Invoicing', fields: ['invoicingBasis'], value: t.invoicingBasis === 'monthly_by_metres' ? 'Monthly, by metres drilled' : t.invoicingBasis.replace(/_/g, ' ') },
+    {
+      title: 'Program and schedule',
+      rows: [
+        row('Program', ['metres', 'budget'], `${int(t.metres)} m, up to ${ic}${int(t.budget)}`),
+        row('Schedule', ['startDate', 'expectedMonths'], schedule || 'Not set'),
+        row('Minimum metres', ['minMetres'], t.minMetres ? `${int(t.minMetres)} m committed` : 'None'),
+      ],
+    },
+    {
+      title: 'Payment split',
+      rows: [
+        row('Paid in shares', ['sharePct'], `${t.sharePct}% of share-eligible amounts · up to ${ic}${int((t.budget * t.sharePct) / 100)}`),
+        row(
+          'Always paid in cash',
+          ['cashOnlyItems'],
+          t.cashOnlyItems.map((i) => ITEM[i] ?? i).join(', ') || 'Nothing',
+          t.cashOnlyItems.length ? (
+            <span className="flex flex-wrap gap-1.5">
+              {t.cashOnlyItems.map((i) => (
+                <Badge key={i} variant="secondary">
+                  {ITEM[i] ?? i}
+                </Badge>
+              ))}
+            </span>
+          ) : (
+            'Nothing'
+          ),
+        ),
+        row('Cash part due', ['cashPaymentDays', 'lateInterestPct'], `${t.cashPaymentDays} days from invoice approval${t.lateInterestPct ? `; ${t.lateInterestPct}% a year on late payments` : ''}`),
+        row(
+          'Currency',
+          ['invoiceCurrency', 'fxBasis', 'fxFixedRate'],
+          t.invoiceCurrency === shareCurrency
+            ? `Invoiced in ${ic}, the shares' currency`
+            : `Invoiced in ${ic}; converted to ${ccySign(shareCurrency)} ${t.fxBasis === 'fixed' ? `at a fixed ${t.fxFixedRate}` : 'at the rate on the pricing date'}`,
+        ),
+        row('Invoicing', ['invoicingBasis'], t.invoicingBasis === 'monthly_by_metres' ? 'Monthly, by metres drilled' : t.invoicingBasis.replace(/_/g, ' ')),
+      ],
+    },
+    {
+      title: 'Share price',
+      rows: [
+        row('Price', ['pricingBasis', 'pricingAnchor', 'fixedPrice', 'vwapDays', 'discountPct'], basis),
+        ...(t.pricingBasis === 'fixed' ? [] : [row('Floor price', ['floorPrice'], t.floorPrice !== null ? `${ccySign(shareCurrency)}${price(t.floorPrice)}; below it, the share part is paid in cash` : 'None')]),
+      ],
+    },
+    {
+      title: 'Limits',
+      rows: [
+        row('Most shares issued', ['shareCapAmount', 'shareCapShares', 'shareCapPctIssued'], capText(t, ic)),
+      ],
+    },
+    {
+      title: 'Issuance and hold',
+      rows: [
+        row(
+          'Invoice approval',
+          ['approvalWithinBdays', 'deemedApproval'],
+          t.approvalWithinBdays !== null ? `Within ${t.approvalWithinBdays} business days${t.deemedApproval ? '; deemed approved after that' : ''}` : 'No deadline',
+        ),
+        row('Issue shares within', ['issueWithinBdays'], `${t.issueWithinBdays} business days of approval`),
+        row('Hold', ['holdType', 'holdMonths'], t.holdType === 'none' ? 'None; free to sell once issued' : `${HOLD[t.holdType]}, ${t.holdMonths} months from each issue`),
+        row('Shares issued to', ['shareRecipient'], t.shareRecipient ?? 'You'),
+      ],
+    },
+    {
+      title: 'Conditions and fallback',
+      rows: [
+        row(
+          'Conditions',
+          ['requiresShareholderApproval', 'requiresExchangeAcceptance'],
+          [t.requiresShareholderApproval ? 'Shareholder approval' : null, t.requiresExchangeAcceptance ? 'Exchange acceptance' : null].filter(Boolean).join(' and ') || 'None',
+        ),
+        row('If shares can\'t be issued', ['issueFailure', 'issueFailureCashBdays'], `${FAILURE[t.issueFailure]}${t.issueFailure === 'pay_cash' && t.issueFailureCashBdays ? ` within ${t.issueFailureCashBdays} business days` : ''}`),
+      ],
+    },
   ];
 }
 
@@ -81,7 +174,7 @@ function Meter({ label, value, of, display }: { label: string; value: number; of
 
 export function DealCard({ deal }: { deal: Deal }) {
   const t = deal.terms;
-  const prevRows = deal.prevTerms ? termRows(deal.prevTerms) : null;
+  const prevRows = deal.prevTerms ? new Map(termSections(deal.prevTerms, deal.shareCurrency).flatMap((x) => x.rows.map((r) => [r.label, r.text] as const))) : null;
   const badge = stageBadge[deal.stage];
   const owedTotal = deal.invoices.reduce((a, i) => a + (i.approvedOn && !i.issuance ? (i.sharesOwed ?? 0) : 0), 0);
   const issuedTotal = deal.invoices.reduce((a, i) => a + (i.issuance?.shares ?? 0), 0);
@@ -120,28 +213,36 @@ export function DealCard({ deal }: { deal: Deal }) {
             Terms, v{t.versionNo}
             <span className="font-normal text-muted-foreground"> · from {t.author}</span>
           </h4>
-          <dl className="divide-y text-sm">
-            {termRows(t).map((row, i) => {
-              const changed = row.fields.some((f) => deal.changes.includes(f));
-              return (
-                <div key={row.label} className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] gap-3 py-2.5">
-                  <dt className="text-muted-foreground">{row.label}</dt>
-                  <dd className="min-w-0">
-                    <span className={cn(changed && 'font-medium')}>{row.value}</span>
-                    {changed && (
-                      <>
-                        {' '}
-                        <Badge variant="outline" className="ml-1 border-primary/30 bg-primary/10 text-primary">
-                          Changed in v{t.versionNo}
-                        </Badge>
-                        {prevRows && <div className="mt-0.5 text-xs text-muted-foreground line-through">{prevRows[i].value}</div>}
-                      </>
-                    )}
-                  </dd>
-                </div>
-              );
-            })}
-          </dl>
+          <div className="space-y-5">
+            {termSections(t, deal.shareCurrency).map((section) => (
+              <div key={section.title}>
+                <h5 className="mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">{section.title}</h5>
+                <dl className="divide-y text-sm">
+                  {section.rows.map((r) => {
+                    const changed = r.fields.some((f) => deal.changes.includes(f));
+                    const was = prevRows?.get(r.label);
+                    return (
+                      <div key={r.label} className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] gap-3 py-2.5">
+                        <dt className="text-muted-foreground">{r.label}</dt>
+                        <dd className="min-w-0">
+                          <span className={cn(changed && 'font-medium')}>{r.value}</span>
+                          {changed && (
+                            <>
+                              {' '}
+                              <Badge variant="outline" className="ml-1 border-primary/30 bg-primary/10 text-primary">
+                                Changed in v{t.versionNo}
+                              </Badge>
+                              {was && was !== r.text && <div className="mt-0.5 text-xs text-muted-foreground line-through">{was}</div>}
+                            </>
+                          )}
+                        </dd>
+                      </div>
+                    );
+                  })}
+                </dl>
+              </div>
+            ))}
+          </div>
         </div>
 
         <div className="space-y-6 px-6 py-5 lg:col-span-2">
@@ -195,6 +296,60 @@ export function DealCard({ deal }: { deal: Deal }) {
             </div>
           )}
 
+          {deal.milestones.length > 0 && (
+            <div className="space-y-3">
+              <h4 className="text-sm font-semibold">
+                Milestones · {deal.milestones.filter((m) => m.status === 'met').length} of {deal.milestones.length} met
+              </h4>
+              <ol className="space-y-2.5 text-sm">
+                {deal.milestones.map((m) => (
+                  <li key={m.seq} className="flex items-start justify-between gap-3">
+                    <span>
+                      <span className="block">{m.title}</span>
+                      <span className="text-xs text-muted-foreground">{m.dueBy ? `Due ${mediumDate(m.dueBy)}` : 'No date'}</span>
+                    </span>
+                    {m.status === 'met' ? (
+                      <Badge variant="success">Met {m.metOn ? shortDate(m.metOn) : ''}</Badge>
+                    ) : m.status === 'waived' ? (
+                      <Badge variant="secondary">Waived</Badge>
+                    ) : m.overdue ? (
+                      <Badge variant="danger">Overdue</Badge>
+                    ) : (
+                      <Badge variant="outline">Pending</Badge>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+
+          {deal.stage !== 'closed' && (
+            <div className="space-y-2">
+              <h4 className="text-sm font-semibold">{deal.exchange} checks</h4>
+              <ul className="space-y-2 text-sm">
+                {deal.checks.capShares !== null && deal.checks.capPctIssued !== null && deal.checks.capacityShares !== null && (
+                  <CheckLine ok={deal.checks.capShares <= deal.checks.capacityShares}>
+                    The cap is about {int(deal.checks.capShares)} shares at today&apos;s price, {pct(deal.checks.capPctIssued)} of shares on issue
+                    {deal.checks.capShares <= deal.checks.capacityShares ? ', inside a 15% placement capacity.' : ', above a 15% placement capacity: shareholder approval likely needed.'}
+                  </CheckLine>
+                )}
+                {t.pricingBasis !== 'fixed' && (
+                  <CheckLine ok={deal.checks.discountOk}>
+                    {t.discountPct}% discount{deal.checks.discountOk ? ', within the usual 25% maximum.' : ', above the usual 25% maximum.'}
+                  </CheckLine>
+                )}
+                <CheckLine ok={t.holdType !== 'statutory'}>
+                  {t.holdType === 'statutory'
+                    ? 'Statutory hold: confirm the period for this exchange with counsel.'
+                    : t.holdType === 'none'
+                      ? 'No hold on the shares.'
+                      : `Voluntary escrow of ${t.holdMonths} months; confirm it is intended.`}
+                </CheckLine>
+              </ul>
+              <p className="text-xs text-muted-foreground">Prompts for review, not legal advice.</p>
+            </div>
+          )}
+
           {deal.history.length > 0 && (
             <div className="space-y-3">
               <h4 className="text-sm font-semibold">History</h4>
@@ -244,7 +399,10 @@ export function DealCard({ deal }: { deal: Deal }) {
                     </div>
                   </TableCell>
                   <TableCell className="text-right">{int(i.metres)}</TableCell>
-                  <TableCell className="text-right">{int(i.total)}</TableCell>
+                  <TableCell className="text-right">
+                    {int(i.total)}
+                    {i.shareEligible !== null && i.shareEligible < i.total && <div className="text-xs text-muted-foreground">{int(i.total - i.shareEligible)} cash-only</div>}
+                  </TableCell>
                   <TableCell className="text-right text-muted-foreground">{i.cash !== null ? int(i.cash) : '—'}</TableCell>
                   <TableCell className="text-right">{i.shareAmount !== null ? int(i.shareAmount) : '—'}</TableCell>
                   <TableCell className="text-right">{price(i.pricePerShare)}</TableCell>
@@ -256,7 +414,10 @@ export function DealCard({ deal }: { deal: Deal }) {
                         <span className="text-muted-foreground">{shortDate(i.issuance.issueDate)}</span>
                       </span>
                     ) : i.approvedOn ? (
-                      <Badge variant="warning">Due {shortDate(i.issueDueBy ?? i.approvedOn)}</Badge>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Badge variant="warning">Due {shortDate(i.issueDueBy ?? i.approvedOn)}</Badge>
+                        {i.deemedApproved && <Badge variant="outline">Deemed approved</Badge>}
+                      </span>
                     ) : (
                       <span className="text-muted-foreground">Awaiting approval</span>
                     )}
@@ -279,11 +440,22 @@ export function DealCard({ deal }: { deal: Deal }) {
             </TableFooter>
           </Table>
           <p className="border-t bg-muted/30 px-6 py-3 text-xs text-muted-foreground">
-            Price is the {t.vwapDays}-day VWAP before each invoice{t.discountPct ? `, less ${t.discountPct}%` : ''}. Computed and frozen when the junior approves the invoice. Values in A$.
+            Price: {termSections(t, deal.shareCurrency)[2].rows[0].text.replace(/^./, (c) => c.toLowerCase())}. Computed and frozen when the invoice is approved, with the terms version that applied. Values in A$.
           </p>
         </div>
       )}
     </Card>
+  );
+}
+
+function CheckLine({ ok, children }: { ok: boolean; children: React.ReactNode }) {
+  return (
+    <li className="flex gap-2">
+      <span className={cn('mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold', ok ? 'bg-success-soft text-success' : 'bg-warning-soft text-warning')} aria-label={ok ? 'Passes' : 'Check'}>
+        {ok ? <Check className="size-3" /> : '!'}
+      </span>
+      <span>{children}</span>
+    </li>
   );
 }
 

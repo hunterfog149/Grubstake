@@ -5,7 +5,7 @@
  */
 import { and, desc, eq, gte, inArray, lte } from 'drizzle-orm';
 import { db, schema as s } from '@/db/client';
-import { capUsed } from './calc/invoice';
+import { capUsed, estimatedShares, type HoldType, type IssueFailure, type PricingAnchor, type PricingBasis } from './calc/invoice';
 import { buildLots, type LedgerRow } from './calc/positions';
 import { cashRunwayMonths, changeSinceRaise, marketCap } from './calc/screening';
 import { changedTerms, type TermField, type TermValues } from './calc/terms';
@@ -36,6 +36,28 @@ const termValues = (v: Version): TermValues => ({
   issueWithinBdays: v.issueWithinBdays,
   holdMonths: v.holdMonths,
   invoicingBasis: v.invoicingBasis,
+  pricingBasis: v.pricingBasis,
+  pricingAnchor: v.pricingAnchor,
+  fixedPrice: v.fixedPrice,
+  invoiceCurrency: v.invoiceCurrency,
+  fxBasis: v.fxBasis,
+  fxFixedRate: v.fxFixedRate,
+  cashOnlyItems: v.cashOnlyItems,
+  cashPaymentDays: v.cashPaymentDays,
+  lateInterestPct: v.lateInterestPct,
+  shareCapShares: v.shareCapShares,
+  shareCapPctIssued: v.shareCapPctIssued,
+  approvalWithinBdays: v.approvalWithinBdays,
+  deemedApproval: v.deemedApproval,
+  holdType: v.holdType,
+  shareRecipient: v.shareRecipient,
+  requiresShareholderApproval: v.requiresShareholderApproval,
+  requiresExchangeAcceptance: v.requiresExchangeAcceptance,
+  issueFailure: v.issueFailure,
+  issueFailureCashBdays: v.issueFailureCashBdays,
+  startDate: v.startDate,
+  expectedMonths: v.expectedMonths,
+  minMetres: v.minMetres,
 });
 
 export interface Terms {
@@ -50,6 +72,28 @@ export interface Terms {
   issueWithinBdays: number;
   holdMonths: number;
   invoicingBasis: string;
+  pricingBasis: PricingBasis;
+  pricingAnchor: PricingAnchor;
+  fixedPrice: number | null;
+  invoiceCurrency: string;
+  fxBasis: 'anchor_date' | 'fixed';
+  fxFixedRate: number | null;
+  cashOnlyItems: string[];
+  cashPaymentDays: number;
+  lateInterestPct: number | null;
+  shareCapShares: number | null;
+  shareCapPctIssued: number | null;
+  approvalWithinBdays: number | null;
+  deemedApproval: boolean;
+  holdType: HoldType;
+  shareRecipient: string | null;
+  requiresShareholderApproval: boolean;
+  requiresExchangeAcceptance: boolean;
+  issueFailure: IssueFailure;
+  issueFailureCashBdays: number | null;
+  startDate: ISODate | null;
+  expectedMonths: number | null;
+  minMetres: number | null;
   author: string;
 }
 
@@ -134,14 +178,25 @@ export async function getCompanyProfile(companyId: string) {
   // ---------- Deals ----------
   const agreements = await db.select().from(s.agreements).where(and(eq(s.agreements.contractorOrgId, org.id), eq(s.agreements.companyId, companyId)));
   const agIds = agreements.map((a) => a.id);
-  const [versions, steps, invoiceRows, events] = agIds.length
+  const [versions, steps, invoiceRows, events, progress] = agIds.length
     ? await Promise.all([
         db.select().from(s.agreementVersions).where(inArray(s.agreementVersions.agreementId, agIds)),
         db.select().from(s.approvalSteps).where(inArray(s.approvalSteps.agreementId, agIds)),
         db.select({ invoice: s.invoices, issuance: s.issuances }).from(s.invoices).leftJoin(s.issuances, eq(s.issuances.invoiceId, s.invoices.id)).where(inArray(s.invoices.agreementId, agIds)),
         db.select().from(s.agreementEvents).where(inArray(s.agreementEvents.agreementId, agIds)),
+        db.select().from(s.milestoneProgress).where(inArray(s.milestoneProgress.agreementId, agIds)),
       ])
-    : [[], [], [], []];
+    : [[], [], [], [], []];
+  const currentIds = agreements.flatMap((a) => (a.currentVersionId ? [a.currentVersionId] : []));
+  const milestoneRows = currentIds.length ? await db.select().from(s.milestones).where(inArray(s.milestones.agreementVersionId, currentIds)) : [];
+  // Today's close, for the cap check (an estimate: the real price is set before each invoice).
+  const [lastClose] = await db
+    .select({ close: s.prices.close })
+    .from(s.prices)
+    .where(and(eq(s.prices.companyId, companyId), lte(s.prices.tradeDate, asOf)))
+    .orderBy(desc(s.prices.tradeDate))
+    .limit(1);
+  const todayClose = lastClose ? Number(lastClose.close) : null;
   const orgIds = [...new Set([...versions.map((v) => v.authorOrgId), ...events.flatMap((e) => (e.actorOrgId ? [e.actorOrgId] : []))])];
   const orgNames = new Map((orgIds.length ? await db.select({ id: s.organizations.id, name: s.organizations.name }).from(s.organizations).where(inArray(s.organizations.id, orgIds)) : []).map((o) => [o.id, o.id === org.id ? 'You' : o.name]));
   const short = (name: string) => (name === 'You' ? name : name.split(' ')[0]); // "Yarrie Gold" → "Yarrie"
@@ -163,6 +218,28 @@ export async function getCompanyProfile(companyId: string) {
         issueWithinBdays: v.issueWithinBdays,
         holdMonths: v.holdMonths,
         invoicingBasis: v.invoicingBasis,
+        pricingBasis: v.pricingBasis,
+        pricingAnchor: v.pricingAnchor,
+        fixedPrice: num(v.fixedPrice),
+        invoiceCurrency: v.invoiceCurrency,
+        fxBasis: v.fxBasis,
+        fxFixedRate: num(v.fxFixedRate),
+        cashOnlyItems: v.cashOnlyItems,
+        cashPaymentDays: v.cashPaymentDays,
+        lateInterestPct: num(v.lateInterestPct),
+        shareCapShares: v.shareCapShares,
+        shareCapPctIssued: num(v.shareCapPctIssued),
+        approvalWithinBdays: v.approvalWithinBdays,
+        deemedApproval: v.deemedApproval,
+        holdType: v.holdType,
+        shareRecipient: v.shareRecipient,
+        requiresShareholderApproval: v.requiresShareholderApproval,
+        requiresExchangeAcceptance: v.requiresExchangeAcceptance,
+        issueFailure: v.issueFailure,
+        issueFailureCashBdays: v.issueFailureCashBdays,
+        startDate: v.startDate,
+        expectedMonths: v.expectedMonths,
+        minMetres: v.minMetres,
         author: orgNames.get(v.authorOrgId) ?? '',
       });
       const changes: TermField[] = prev ? changedTerms(termValues(prev), termValues(current)) : [];
@@ -181,6 +258,9 @@ export async function getCompanyProfile(companyId: string) {
           shareAmount: num(i.shareAmount),
           pricePerShare: num(i.pricePerShare),
           sharesOwed: i.sharesOwed,
+          shareEligible: num(i.shareEligibleAmount),
+          fxRate: num(i.fxRate),
+          deemedApproved: i.deemedApproved,
           approvedOn: i.approvedOn,
           issueDueBy: i.issueDueBy,
           issuance: issuance ? { shares: issuance.shares, issueDate: issuance.issueDate, holdUntil: issuance.holdUntil, matchStatus: issuance.matchStatus } : null,
@@ -232,6 +312,31 @@ export async function getCompanyProfile(companyId: string) {
           })),
       ].sort((x, y) => (x.at < y.at ? 1 : -1));
 
+      // Milestones as agreed in the current version, with progress tracked on the agreement.
+      const milestones = milestoneRows
+        .filter((m) => m.agreementVersionId === current.id)
+        .sort((x, y) => x.seq - y.seq)
+        .map((m) => {
+          const pr = progress.find((x) => x.agreementId === a.id && x.seq === m.seq);
+          const status = pr?.status ?? 'pending';
+          return { seq: m.seq, title: m.title, dueBy: m.dueBy, metresTarget: m.metresTarget, status, metOn: pr?.metOn ?? null, overdue: status === 'pending' && !!m.dueBy && m.dueBy < asOf };
+        });
+
+      // Review prompts for the term sheet (not legal advice): how many shares the cap could mean at today's
+      // price, as a share of the company, against a 15% placement capacity; and the discount against 25%.
+      const capEstimate =
+        terms.shareCapAmount !== null && todayClose
+          ? terms.pricingBasis === 'fixed' && terms.fixedPrice
+            ? terms.shareCapAmount / terms.fixedPrice
+            : estimatedShares(terms.shareCapAmount, todayClose, terms.discountPct).exact
+          : null;
+      const checks = {
+        capShares: capEstimate !== null ? Math.floor(capEstimate) : null,
+        capPctIssued: capEstimate !== null && company.sharesOutstanding ? capEstimate / company.sharesOutstanding : null,
+        capacityShares: company.sharesOutstanding ? Math.floor(company.sharesOutstanding * 0.15) : null,
+        discountOk: terms.discountPct <= 25,
+      };
+
       return {
         id: a.id,
         title: a.title,
@@ -249,6 +354,10 @@ export async function getCompanyProfile(companyId: string) {
         cap,
         nextStep,
         history,
+        milestones,
+        checks,
+        exchange: company.exchange,
+        shareCurrency: company.currency,
       };
     })
     .sort((x, y) => STAGE_ORDER[x.stage] - STAGE_ORDER[y.stage]);

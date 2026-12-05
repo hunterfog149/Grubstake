@@ -7,7 +7,7 @@
  */
 import { eq } from 'drizzle-orm';
 import { db, sql, schema as s } from './client';
-import { computeInvoice, holdUntil, issuanceMatch, type DailyPrice, type Terms } from '../lib/calc/invoice';
+import { computeInvoice, holdEnd, holdUntil, issuanceMatch, type DailyPrice, type Terms } from '../lib/calc/invoice';
 import { addDays, isTradingDay, type ISODate } from '../lib/calc/util';
 import { runAlerts } from '../lib/data';
 
@@ -165,25 +165,36 @@ async function main() {
 
   // Saltbush: active, agreement v3 (screen 6.1).
   const sbgTerms: Terms = { sharePct: 50, shareCapAmount: 850_000, vwapDays: 5, discountPct: 10, floorPrice: 0.12, issueWithinBdays: 10, holdMonths: 6 };
+  // Fuller term sheet fields, the same on every Saltbush version (the invoices bill drilling only, so nothing is cash-only in practice).
+  const sbgSheet = { cashOnlyItems: ['mobilisation', 'standby'], startDate: '2026-06-01', expectedMonths: 6, minMetres: 10_000, approvalWithinBdays: 5 };
   const sbg = await agreement(
     { contractorOrgId: ironbark.id, juniorOrgId: jo.SBG.id, companyId: co.SBG.id, title: 'Saltbush 14,000 m RC program', status: 'active', signedOn: '2026-06-10' },
     [
-      { versionNo: 1, authorOrgId: jo.SBG.id, metres: 14_000, budget: '1700000', sharePct: '60', shareCapAmount: null, vwapDays: 5, discountPct: '0', floorPrice: null, issueWithinBdays: 20, holdMonths: 6 },
-      { versionNo: 2, authorOrgId: ironbark.id, metres: 14_000, budget: '1700000', sharePct: '50', shareCapAmount: '850000', vwapDays: 5, discountPct: '10', floorPrice: '0.12', issueWithinBdays: 10, holdMonths: 6 },
-      { versionNo: 3, authorOrgId: jo.SBG.id, metres: 14_000, budget: '1700000', sharePct: '50', shareCapAmount: '850000', vwapDays: 5, discountPct: '10', floorPrice: '0.12', issueWithinBdays: 10, holdMonths: 6, ...approved },
+      { versionNo: 1, authorOrgId: jo.SBG.id, metres: 14_000, budget: '1700000', sharePct: '60', shareCapAmount: null, vwapDays: 5, discountPct: '0', floorPrice: null, issueWithinBdays: 20, holdMonths: 6, ...sbgSheet },
+      { versionNo: 2, authorOrgId: ironbark.id, metres: 14_000, budget: '1700000', sharePct: '50', shareCapAmount: '850000', vwapDays: 5, discountPct: '10', floorPrice: '0.12', issueWithinBdays: 10, holdMonths: 6, ...sbgSheet },
+      { versionNo: 3, authorOrgId: jo.SBG.id, metres: 14_000, budget: '1700000', sharePct: '50', shareCapAmount: '850000', vwapDays: 5, discountPct: '10', floorPrice: '0.12', issueWithinBdays: 10, holdMonths: 6, ...sbgSheet, ...approved },
     ],
   );
+  await db.insert(s.milestones).values([
+    { agreementVersionId: sbg.current.id, seq: 1, title: 'Rig on site, drilling started', dueBy: '2026-06-01' },
+    { agreementVersionId: sbg.current.id, seq: 2, title: 'Phase 1: 7,000 m drilled', dueBy: '2026-08-31', metresTarget: 7_000 },
+    { agreementVersionId: sbg.current.id, seq: 3, title: 'Program complete, 14,000 m', dueBy: '2026-12-18', metresTarget: 14_000 },
+  ]);
+  await db.insert(s.milestoneProgress).values([
+    { agreementId: sbg.ag.id, seq: 1, status: 'met', metOn: '2026-06-01' },
+    { agreementId: sbg.ag.id, seq: 2, status: 'met', metOn: '2026-07-31' },
+  ]);
 
   // Banfora phase 1: closed; its one issuance is the 3.1M-share position.
   const bfg1 = await agreement(
     { contractorOrgId: ironbark.id, juniorOrgId: jo.BFG.id, companyId: co.BFG.id, title: 'Banfora phase 1 RC program', status: 'closed', signedOn: '2026-05-20' },
-    [{ versionNo: 1, authorOrgId: ironbark.id, metres: 7_500, budget: '930000', sharePct: '50', shareCapAmount: '465000', vwapDays: 5, discountPct: '10', floorPrice: null, issueWithinBdays: 10, holdMonths: 6, ...approved }],
+    [{ versionNo: 1, authorOrgId: ironbark.id, metres: 7_500, budget: '930000', sharePct: '50', shareCapAmount: '465000', vwapDays: 5, discountPct: '10', floorPrice: null, issueWithinBdays: 10, holdMonths: 6, requiresExchangeAcceptance: true, ...approved }],
   );
 
   // Banfora phase 2: signed, waiting on exchange acceptance (screen 5.1).
   const bfg2 = await agreement(
     { contractorOrgId: ironbark.id, juniorOrgId: jo.BFG.id, companyId: co.BFG.id, title: 'Banfora phase 2 RC program', status: 'signed', signedOn: '2026-11-12' },
-    [{ versionNo: 4, authorOrgId: jo.BFG.id, metres: 8_000, budget: '1200000', sharePct: '40', shareCapAmount: '480000', vwapDays: 5, discountPct: '10', floorPrice: null, issueWithinBdays: 10, holdMonths: 6, contractorApprovedAt: new Date('2026-11-10T00:00:00Z'), juniorApprovedAt: new Date('2026-11-10T00:00:00Z') }],
+    [{ versionNo: 4, authorOrgId: jo.BFG.id, metres: 8_000, budget: '1200000', sharePct: '40', shareCapAmount: '480000', vwapDays: 5, discountPct: '10', floorPrice: null, issueWithinBdays: 10, holdMonths: 6, requiresExchangeAcceptance: true, startDate: '2027-01-11', expectedMonths: 4, contractorApprovedAt: new Date('2026-11-10T00:00:00Z'), juniorApprovedAt: new Date('2026-11-10T00:00:00Z') }],
   );
   await db.insert(s.approvalSteps).values([
     { agreementId: bfg2.ag.id, exchange: 'TSXV', stepNo: 1, title: 'Agreement signed by both sides', status: 'done', completedOn: '2026-11-12' },
@@ -192,13 +203,19 @@ async function main() {
   ]);
 
   // Yarrie: negotiating; v1 is Yarrie's ask, v2 is Ironbark's counter (screen 4.1).
+  const yrgSheet = { cashOnlyItems: ['mobilisation', 'standby', 'consumables', 'gst'], startDate: '2027-01-04', expectedMonths: 4, minMetres: 8_000, approvalWithinBdays: 5 };
   const yrg = await agreement(
     { programId: prog.YRG.id, contractorOrgId: ironbark.id, juniorOrgId: jo.YRG.id, companyId: co.YRG.id, title: 'Yarrie North 12,000 m RC', status: 'negotiating' },
     [
-      { versionNo: 1, authorOrgId: jo.YRG.id, metres: 12_000, budget: '1400000', sharePct: '60', shareCapAmount: null, vwapDays: 5, discountPct: '0', floorPrice: null, issueWithinBdays: 20, holdMonths: 6 },
-      { versionNo: 2, authorOrgId: ironbark.id, metres: 12_000, budget: '1400000', sharePct: '50', shareCapAmount: '700000', vwapDays: 5, discountPct: '10', floorPrice: '0.15', issueWithinBdays: 10, holdMonths: 6, contractorApprovedAt: new Date('2026-12-03T23:42:00Z') },
+      { versionNo: 1, authorOrgId: jo.YRG.id, metres: 12_000, budget: '1400000', sharePct: '60', shareCapAmount: null, vwapDays: 5, discountPct: '0', floorPrice: null, issueWithinBdays: 20, holdMonths: 6, ...yrgSheet },
+      { versionNo: 2, authorOrgId: ironbark.id, metres: 12_000, budget: '1400000', sharePct: '50', shareCapAmount: '700000', vwapDays: 5, discountPct: '10', floorPrice: '0.15', issueWithinBdays: 10, holdMonths: 6, ...yrgSheet, contractorApprovedAt: new Date('2026-12-03T23:42:00Z') },
     ],
   );
+  await db.insert(s.milestones).values([
+    { agreementVersionId: yrg.current.id, seq: 1, title: 'Rig on site, drilling started', dueBy: '2027-01-04' },
+    { agreementVersionId: yrg.current.id, seq: 2, title: 'Phase 1: 6,000 m drilled; Yarrie decides on phase 2', dueBy: '2027-02-26', metresTarget: 6_000 },
+    { agreementVersionId: yrg.current.id, seq: 3, title: 'Program complete, 12,000 m', dueBy: '2027-04-30', metresTarget: 12_000 },
+  ]);
   await db.insert(s.agreementEvents).values([
     { agreementId: yrg.ag.id, at: new Date('2026-12-03T05:20:00Z'), actorOrgId: jo.YRG.id, event: 'version_sent', detail: { versionNo: 1 } },
     { agreementId: yrg.ag.id, at: new Date('2026-12-03T22:15:00Z'), actorOrgId: ironbark.id, event: 'responded', detail: {} },
@@ -215,7 +232,7 @@ async function main() {
   ];
   const prior: number[] = [];
   for (const inv of sbgInvoices) {
-    const c = computeInvoice({ totalAmount: inv.total, approvedOn: inv.approvedOn, terms: sbgTerms, prices: sbgPrices, priorShareAmounts: prior });
+    const c = computeInvoice({ totalAmount: inv.total, invoiceDate: inv.periodEnd, approvedOn: inv.approvedOn, terms: sbgTerms, prices: sbgPrices, priorShareAmounts: prior });
     prior.push(c.shareAmount);
     const [row] = await db
       .insert(s.invoices)
@@ -233,10 +250,13 @@ async function main() {
         cashAmount: String(c.cashAmount),
         sharesOwed: c.sharesOwed,
         issueDueBy: c.issueDueBy,
+        termsVersionId: sbg.current.id,
+        shareEligibleAmount: String(c.shareEligibleAmount),
+        fxRate: String(c.fxRate),
       })
       .returning();
     if (inv.issuedOn) {
-      const hold = holdUntil(inv.issuedOn, sbgTerms.holdMonths);
+      const hold = holdEnd(inv.issuedOn, sbgTerms);
       const [iss] = await db.insert(s.issuances).values({ invoiceId: row.id, shares: c.sharesOwed, issueDate: inv.issuedOn, holdUntil: hold, matchStatus: issuanceMatch(c.sharesOwed, c.sharesOwed) }).returning();
       await db.insert(s.ledgerEntries).values({ orgId: ironbark.id, companyId: co.SBG.id, entryType: 'issued', entryDate: inv.issuedOn, shares: c.sharesOwed, price: String(c.pricePerShare), costAmount: String(c.shareAmount), holdUntil: hold, sourceType: 'issuance', sourceId: iss.id });
     }
@@ -245,7 +265,7 @@ async function main() {
   // Banfora phase 1: a TSXV company, invoiced in A$ (multi-currency invoicing is an open question in the README).
   const [bInv] = await db
     .insert(s.invoices)
-    .values({ agreementId: bfg1.ag.id, invoiceNo: 'B-07', periodStart: '2026-06-01', periodEnd: '2026-07-24', metres: 7_500, totalAmount: '930000', approvedOn: '2026-07-27', vwap: '0.166667', pricePerShare: '0.15', shareAmount: '465000', cashAmount: '465000', sharesOwed: 3_100_000, issueDueBy: '2026-08-10' })
+    .values({ agreementId: bfg1.ag.id, invoiceNo: 'B-07', periodStart: '2026-06-01', periodEnd: '2026-07-24', metres: 7_500, totalAmount: '930000', approvedOn: '2026-07-27', vwap: '0.166667', pricePerShare: '0.15', shareAmount: '465000', cashAmount: '465000', sharesOwed: 3_100_000, issueDueBy: '2026-08-10', termsVersionId: bfg1.current.id, shareEligibleAmount: '930000' })
     .returning();
   const [bIss] = await db.insert(s.issuances).values({ invoiceId: bInv.id, shares: 3_100_000, issueDate: '2026-08-10', holdUntil: holdUntil('2026-08-10', 6), matchStatus: 'matched' }).returning();
   await db.insert(s.ledgerEntries).values({ orgId: ironbark.id, companyId: co.BFG.id, entryType: 'issued', entryDate: '2026-08-10', shares: 3_100_000, price: '0.15', costAmount: '465000', holdUntil: bIss.holdUntil, sourceType: 'issuance', sourceId: bIss.id });

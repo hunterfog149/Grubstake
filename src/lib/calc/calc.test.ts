@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { addMonths, addTradingDays } from './util';
-import { capUsed, computeInvoice, estimatedShares, holdUntil, issuanceMatch, issueDueBy, issuePrice, sharesOwed, splitInvoice, vwapBefore, type DailyPrice } from './invoice';
+import { capUsed, closeBefore, computeInvoice, effectiveApproval, estimatedShares, holdEnd, holdUntil, issuanceMatch, issueDueBy, issuePrice, priceFor, shareRoom, sharesOwed, splitInvoice, vwapBefore, type DailyPrice } from './invoice';
 import { bookSummary, buildLots, buildPosition, freeShares, priceInReporting, type LedgerRow } from './positions';
 import { averageDailyVolume, daysToSell, exposureIfAccepted, holdCalendar, holdsEndingWithin, limitStatus, liquiditySummary, owedValue, shareOfBook, type ExposureItem, type Limits } from './exposure';
 import { cashRunwayMonths, changeSinceRaise, marketCap, matches, matchFailures } from './screening';
@@ -226,6 +226,83 @@ describe('exposure', () => {
     const co = exposureIfAccepted(book, yarrie, 'company', limits).find((x) => x.key === 'Yarrie Gold')!;
     expect(Math.round(co.share * 1000) / 10).toBe(19.8);
     expect(co.status).toBe('near');
+  });
+});
+
+describe('term sheet fields', () => {
+  const base = { sharePct: 50, shareCapAmount: null, vwapDays: 5, discountPct: 10, floorPrice: null, issueWithinBdays: 10, holdMonths: 6 };
+  const prices: DailyPrice[] = [
+    { tradeDate: '2026-11-24', close: 0.2, volume: 1_000_000, vwap: 0.2 },
+    { tradeDate: '2026-11-25', close: 0.22, volume: 1_000_000, vwap: 0.21 },
+    { tradeDate: '2026-11-26', close: 0.25, volume: 1_000_000, vwap: 0.24 },
+  ];
+
+  it('defaults reproduce the original terms (INV-0412: 1,100,000 shares)', () => {
+    const p = [{ tradeDate: '2026-11-26', close: 0.2, volume: 1, vwap: 0.2 }];
+    const r = computeInvoice({ totalAmount: 396_000, approvedOn: '2026-11-27', terms: base, prices: p });
+    expect(r).toMatchObject({ pricePerShare: 0.18, shareAmount: 198_000, cashAmount: 198_000, sharesOwed: 1_100_000 });
+  });
+
+  it('#1 applies the share % to the share-eligible amount; cash-only items stay cash', () => {
+    const r = computeInvoice({ totalAmount: 100_000, shareEligibleAmount: 88_000, approvedOn: '2026-11-27', terms: { ...base, floorPrice: 0.15 }, prices: [{ tradeDate: '2026-11-26', close: 0.236, volume: 1, vwap: 0.236 }] });
+    expect(r).toMatchObject({ pricePerShare: 0.2124, sharesOwed: 207_156, shareAmount: 43_999.93, cashAmount: 56_000.07 });
+    expect(r.shareAmount + r.cashAmount).toBe(100_000);
+  });
+
+  it('#2 prices on the last close, or on a fixed price with no discount', () => {
+    expect(priceFor(prices, '2026-11-27', { ...base, pricingBasis: 'close' })).toEqual({ reference: 0.25, price: 0.225 });
+    expect(priceFor(prices, '2026-11-27', { ...base, pricingBasis: 'fixed', fixedPrice: 0.19 })).toEqual({ reference: null, price: 0.19 });
+    expect(closeBefore(prices, '2026-11-24')).toBeNull();
+  });
+
+  it('#2 anchors the price window on the invoice date when the terms say so', () => {
+    const onApproval = computeInvoice({ totalAmount: 10_000, invoiceDate: '2026-11-25', approvedOn: '2026-11-27', terms: { ...base, pricingBasis: 'close' }, prices });
+    const onInvoice = computeInvoice({ totalAmount: 10_000, invoiceDate: '2026-11-25', approvedOn: '2026-11-27', terms: { ...base, pricingBasis: 'close', pricingAnchor: 'invoice_date' }, prices });
+    expect(onApproval.vwap).toBe(0.25);
+    expect(onInvoice.vwap).toBe(0.2);
+  });
+
+  it('#2 #4 deems an invoice approved once the deadline passes, only when the terms allow it', () => {
+    const terms = { ...base, approvalWithinBdays: 5, deemedApproval: true };
+    expect(effectiveApproval('2026-11-27', null, terms, '2026-12-04')).toEqual({ date: '2026-12-04', deemed: true });
+    expect(effectiveApproval('2026-11-27', null, terms, '2026-12-03')).toBeNull();
+    expect(effectiveApproval('2026-11-27', null, { ...terms, deemedApproval: false }, '2026-12-31')).toBeNull();
+    expect(effectiveApproval('2026-11-27', '2026-11-30', terms, '2026-12-04')).toEqual({ date: '2026-11-30', deemed: false });
+  });
+
+  it('#3 converts the share part into the share currency and the remainder back', () => {
+    // A$10,000 share part; shares in C$ at C$0.15; A$1 = C$0.909091.
+    const r = computeInvoice({ totalAmount: 20_000, approvedOn: '2026-11-27', terms: { ...base, pricingBasis: 'fixed', fixedPrice: 0.15 }, prices: [], fxRate: 0.909091 });
+    expect(r.sharesOwed).toBe(60_606);
+    expect(r.shareAmount + r.cashAmount).toBe(20_000);
+    expect(r.cashAmount).toBeCloseTo(10_000, 0);
+  });
+
+  it('#3 caps shares at the lower of the share-count and % of issued capital caps', () => {
+    expect(shareRoom({ shareCapShares: 5_000_000, shareCapPctIssued: 2 }, 1_000_000, 162_711_864)).toBe(2_254_237);
+    expect(shareRoom({ shareCapShares: 1_500_000 }, 1_000_000, null)).toBe(500_000);
+    expect(shareRoom({}, 0, 100)).toBeNull();
+    const r = computeInvoice({ totalAmount: 396_000, approvedOn: '2026-11-27', terms: { ...base, pricingBasis: 'fixed', fixedPrice: 0.18, shareCapShares: 4_500_000 }, prices: [], priorShares: 4_200_000 });
+    expect(r).toMatchObject({ sharesOwed: 300_000, shareAmount: 54_000, cashAmount: 342_000 });
+  });
+
+  it('pays the share part in cash when shares cannot be issued, unless the terms defer it', () => {
+    const terms = { ...base, pricingBasis: 'fixed' as const, fixedPrice: 0.18 };
+    expect(computeInvoice({ totalAmount: 396_000, approvedOn: '2026-11-27', terms, prices: [], issuanceBlocked: true })).toMatchObject({ sharesOwed: 0, cashAmount: 396_000 });
+    expect(computeInvoice({ totalAmount: 396_000, approvedOn: '2026-11-27', terms: { ...terms, issueFailure: 'defer' }, prices: [], issuanceBlocked: true }).sharesOwed).toBe(1_100_000);
+  });
+
+  it('#5 frees shares the day after issue when there is no hold', () => {
+    expect(holdEnd('2026-07-15', { holdType: 'none', holdMonths: 6 })).toBe('2026-07-15');
+    expect(holdEnd('2026-07-15', { holdType: 'statutory', holdMonths: 4 })).toBe('2026-11-15');
+    expect(holdEnd('2026-07-15', { holdMonths: 6 })).toBe('2027-01-15');
+  });
+
+  it('#29 compares the new fields, lists in any order', () => {
+    const v1 = { sharePct: 50, cashOnlyItems: ['standby', 'mobilisation'], deemedApproval: false, holdType: 'voluntary_escrow' };
+    expect(changedTerms(v1, { ...v1, cashOnlyItems: ['mobilisation', 'standby'] })).toEqual([]);
+    expect(changedTerms(v1, { ...v1, deemedApproval: true, holdType: 'none' })).toEqual(['deemedApproval', 'holdType']);
+    expect(changedTerms({ cashOnlyItems: [] }, {})).toEqual([]);
   });
 });
 

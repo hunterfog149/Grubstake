@@ -33,13 +33,15 @@ The app calculates as of the latest trading day in the data (Dec 4, 2026 in the 
 ```
 docs/SPEC.md               product spec (exported from the Claude Doc)
 docs/design/               the 10 MVP screens from the Claude Design canvas
-drizzle/                   SQL migrations (0001 adds the position view and the append-only ledger guard)
+drizzle/                   SQL migrations (0001: position view and append-only ledger guard; 0002: full term sheet fields and milestones)
 src/db/schema.ts           all 25 tables from the spec's data model
 src/db/seed.ts             fictional sample data that reproduces the design's numbers
 src/lib/calc/              the 31 calculations, pure functions, tagged #1-#31 as in the spec
 src/lib/calc/calc.test.ts  tests using the design's sample values
 src/lib/data.ts            database reads → calculations → page data, plus the nightly alert job
-src/app/                   deal desk (/), positions (/positions), exposure (/exposure)
+src/app/                   deal desk (/), positions (/positions), exposure (/exposure), company profiles (/companies/[id])
+src/lib/company.ts         one company's position, deals and filings for its profile
+src/lib/search.ts          the top-bar search index (deals and positions)
 src/components/            app shell, sidebar, page building blocks, sparkline
 src/components/ui/         shadcn/ui components (add more with npx shadcn add <name>)
 ```
@@ -47,8 +49,10 @@ src/components/ui/         shadcn/ui components (add more with npx shadcn add <n
 ## Built so far
 
 - Schema and migrations for all 25 tables, with a database trigger that keeps `ledger_entries` append-only.
-- All 31 calculations from the spec, with 35 passing tests. The seed runs its invoices through the real formulas, and the computed values match the design: 0.150 and 0.180 per share, 1,100,000 shares owed.
+- All 31 calculations from the spec, with 50 passing tests. Money, prices and share counts use exact decimal arithmetic. The seed runs its invoices through the real formulas, and the computed values match the design: 0.150 and 0.180 per share, 1,100,000 shares owed.
 - The deal desk, positions and exposure screens, reading from Postgres. Their numbers match the design: book A$2.83M, the two limit breaches, A$1.21M sellable in 30 trading days, and the hold dates per lot.
+- Company profiles (position, deals, filings) reached by clicking any company, and a search over deals and positions in the top bar (Ctrl/⌘+K).
+- The full term sheet: pricing basis (VWAP, close or fixed) and anchor, invoice currency and FX, cash-only items, caps in A$, shares and % of issued capital, deemed approval, hold type, conditions, the fallback when shares can't be issued, schedule, and milestones (tracked, no releases). Hold type is recorded only: every hold runs `hold_months` until counsel confirms statutory periods per exchange.
 
 ## Next
 
