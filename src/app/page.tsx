@@ -75,7 +75,7 @@ export default async function DealDesk() {
               {d.requests.map((r) => (
                 <TableRow key={r.programId}>
                   <TableCell>
-                    <CompanyCell name={r.company.name} detail={`${r.company.exchange}:${r.company.ticker} · ${regionShort(r.company.region, r.company.country)}`} />
+                    <CompanyCell id={r.company.id} tab="deals" name={r.company.name} detail={`${r.company.exchange}:${r.company.ticker} · ${regionShort(r.company.region, r.company.country)}`} />
                   </TableCell>
                   <TableCell>
                     <div>
@@ -179,7 +179,7 @@ export default async function DealDesk() {
             {d.deals.map((x) => (
               <TableRow key={x.id}>
                 <TableCell>
-                  <CompanyCell name={x.company.name} detail={`${x.company.exchange}:${x.company.ticker}`} />
+                  <CompanyCell id={x.company.id} tab="deals" name={x.company.name} detail={`${x.company.exchange}:${x.company.ticker}`} />
                 </TableCell>
                 <TableCell>
                   <Badge variant="outline">{x.stage}</Badge>

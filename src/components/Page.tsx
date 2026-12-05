@@ -69,11 +69,22 @@ export function SectionCard({ title, description, action, footer, className, chi
 /** Table styling shared by every SectionCard table: aligned to the card's padding, quiet headers. */
 export const tableClass = '[&_tr>*:first-child]:pl-6 [&_tr>*:last-child]:pr-6 [&_th]:h-9 [&_th]:text-xs [&_th]:font-medium [&_th]:text-muted-foreground [&_td]:py-3';
 
-/** Ticker line under a company name: "ASX:SBG · WA". */
-export function CompanyCell({ name, detail }: { name: string; detail?: React.ReactNode }) {
+/** Link to a company's profile (position, deals and filings). */
+export const companyHref = (companyId: string, tab?: 'position' | 'deals' | 'company') => `/companies/${companyId}${tab ? `?tab=${tab}` : ''}`;
+
+export function CompanyLink({ id, name, tab, className }: { id: string; name: string; tab?: 'position' | 'deals' | 'company'; className?: string }) {
+  return (
+    <Link href={companyHref(id, tab)} className={cn('font-medium underline-offset-4 hover:text-primary hover:underline', className)}>
+      {name}
+    </Link>
+  );
+}
+
+/** Company name (linked to its profile when id is given) with a ticker line: "ASX:SBG · WA". */
+export function CompanyCell({ name, detail, id, tab }: { name: string; detail?: React.ReactNode; id?: string; tab?: 'position' | 'deals' | 'company' }) {
   return (
     <div className="min-w-0">
-      <div className="font-medium">{name}</div>
+      <div className="font-medium">{id ? <CompanyLink id={id} name={name} tab={tab} /> : name}</div>
       {detail && <div className="font-mono text-xs text-muted-foreground">{detail}</div>}
     </div>
   );

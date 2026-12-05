@@ -1,5 +1,5 @@
 import { Briefcase, Coins, LockOpen, TrendingUp } from 'lucide-react';
-import { CompanyCell, PageHeader, SectionCard, StatCard, StatGrid, tableClass } from '@/components/Page';
+import { CompanyCell, CompanyLink, PageHeader, SectionCard, StatCard, StatGrid, tableClass } from '@/components/Page';
 import { Shell } from '@/components/Shell';
 import { Sparkline } from '@/components/Sparkline';
 import { Badge } from '@/components/ui/badge';
@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { getPositions } from '@/lib/data';
 import { aud, audSigned, int, mediumDate, pct, price, shortDate, signed } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { PriceHistory, type PriceSeries } from './PriceHistory';
+import { PriceHistory, type PriceSeries } from '@/components/PriceHistory';
 
 export const dynamic = 'force-dynamic';
 
@@ -74,7 +74,7 @@ export default async function Positions() {
             {d.positions.map((p) => (
               <TableRow key={p.companyId}>
                 <TableCell>
-                  <CompanyCell name={p.company.name} detail={`${p.company.exchange}:${p.company.ticker} · ${p.sourceLabel}`} />
+                  <CompanyCell id={p.companyId} name={p.company.name} detail={`${p.company.exchange}:${p.company.ticker} · ${p.sourceLabel}`} />
                 </TableCell>
                 <TableCell>{p.company.primaryCommodity}</TableCell>
                 <TableCell className="text-right">{int(p.shares)}</TableCell>
@@ -122,7 +122,9 @@ export default async function Positions() {
                 <TableCell>
                   <Badge variant={kindBadge[a.kind]}>{a.kind}</Badge>
                 </TableCell>
-                <TableCell className="font-medium">{a.company}</TableCell>
+                <TableCell>
+                  <CompanyLink id={a.companyId} name={a.company} />
+                </TableCell>
                 <TableCell className={cn('text-right tabular-nums', a.shares < 0 && 'text-muted-foreground')}>{a.shares > 0 ? `+${int(a.shares)}` : `−${int(-a.shares)}`}</TableCell>
                 <TableCell className="text-right tabular-nums">{price(a.price)}</TableCell>
                 <TableCell className="text-muted-foreground">{a.source}</TableCell>

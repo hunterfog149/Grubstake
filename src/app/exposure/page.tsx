@@ -1,5 +1,5 @@
 import { AlertTriangle, FileClock, Lock, Scale, Timer } from 'lucide-react';
-import { PageHeader, SectionCard, StatCard, StatGrid, tableClass } from '@/components/Page';
+import { CompanyLink, PageHeader, SectionCard, StatCard, StatGrid, tableClass } from '@/components/Page';
 import { Shell } from '@/components/Shell';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -91,7 +91,9 @@ export default async function Exposure() {
                 const share = p.value ? Math.min(1, sellable / p.value) : 0;
                 return (
                   <TableRow key={p.companyId}>
-                    <TableCell className="font-medium">{p.company.name}</TableCell>
+                    <TableCell>
+                      <CompanyLink id={p.companyId} name={p.company.name} />
+                    </TableCell>
                     <TableCell className="text-right">{int(p.value)}</TableCell>
                     <TableCell className="text-right">
                       {slow ? <Badge variant="danger">{p.daysToSell} days</Badge> : (p.daysToSell ?? '—')}
@@ -129,7 +131,7 @@ export default async function Exposure() {
                   <span className="text-base font-semibold tabular-nums">{shortDate(e.date).split(' ')[1]}</span>
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{e.companyName}</span>
+                  <CompanyLink id={e.companyId} name={e.companyName} className="block truncate" />
                   <span className="text-xs text-muted-foreground">
                     {e.date.slice(0, 4)}
                     {e.lotCount > 1 ? ` · lot ${e.lotNo} of ${e.lotCount}` : ''}
