@@ -1,5 +1,5 @@
 /**
- * Search index for the top bar: one document per position and one per deal, with the words a user
+ * Search index for the top bar: one document per company, per position and per deal, with the words a user
  * might type (name, ticker, exchange, commodity, place, deal title, stage, invoice numbers).
  * Built on the server per request and matched in the browser (cmdk's fuzzy ranking), which is instant
  * at a contractor's scale (tens to hundreds of documents). If that grows to thousands, move matching to
@@ -12,7 +12,7 @@ import { int } from './format';
 
 export interface SearchDoc {
   id: string; // unique across types
-  type: 'position' | 'deal';
+  type: 'company' | 'position' | 'deal';
   title: string;
   subtitle: string;
   ticker: string;
@@ -74,5 +74,36 @@ export async function getSearchIndex(): Promise<SearchDoc[]> {
     };
   });
 
-  return [...positions, ...deals];
+  // Companies: every listed company on file (the filings feed), with the contractor's relationship to it.
+  const [allCompanies, requested] = await Promise.all([
+    db.select().from(s.companies),
+    db
+      .select({ companyId: s.programs.companyId })
+      .from(s.programRecipients)
+      .innerJoin(s.programs, eq(s.programRecipients.programId, s.programs.id))
+      .where(and(eq(s.programRecipients.contractorOrgId, org.id), inArray(s.programRecipients.status, ['sent', 'viewed']))),
+  ]);
+  const heldIds = new Set(held.map((h) => h.company.id));
+  const requestIds = new Set(requested.map((r) => r.companyId));
+  const companies: SearchDoc[] = allCompanies
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((c) => {
+      const dealCount = agreements.filter((a) => a.company.id === c.id).length;
+      const ties = [
+        heldIds.has(c.id) ? 'Position held' : null,
+        dealCount ? `${dealCount} deal${dealCount > 1 ? 's' : ''}` : null,
+        requestIds.has(c.id) ? 'Request open' : null,
+      ].filter(Boolean);
+      return {
+        id: `company:${c.id}`,
+        type: 'company',
+        title: c.name,
+        subtitle: [c.primaryCommodity, `${c.region}, ${c.country}`, ...ties].join(' · '),
+        ticker: `${c.exchange}:${c.ticker}`,
+        keywords: [...companyFields(c), 'company', ...(requestIds.has(c.id) ? ['request'] : [])],
+        href: `/companies/${c.id}`,
+      };
+    });
+
+  return [...companies, ...positions, ...deals];
 }

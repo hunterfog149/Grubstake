@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Briefcase, Handshake, Search } from 'lucide-react';
+import { Briefcase, Building2, Handshake, Search } from 'lucide-react';
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import type { SearchDoc } from '@/lib/search';
 
@@ -29,7 +29,7 @@ function matchScore(value: string, search: string, keywords: string[] = []): num
   return score / (tokens.length * 2);
 }
 
-/** Top-bar search over deals and positions. Opens with a click, Ctrl/⌘+K or "/". */
+/** Top-bar search over companies, deals and positions. Opens with a click, Ctrl/⌘+K or "/". */
 export function SearchCommand({ docs }: { docs: SearchDoc[] }) {
   const [open, setOpen] = useState(false);
   const [mac, setMac] = useState(false);
@@ -54,6 +54,7 @@ export function SearchCommand({ docs }: { docs: SearchDoc[] }) {
   };
 
   const groups = [
+    { heading: 'Companies', icon: Building2, items: docs.filter((d) => d.type === 'company') },
     { heading: 'Positions', icon: Briefcase, items: docs.filter((d) => d.type === 'position') },
     { heading: 'Deals', icon: Handshake, items: docs.filter((d) => d.type === 'deal') },
   ];
@@ -64,17 +65,17 @@ export function SearchCommand({ docs }: { docs: SearchDoc[] }) {
         type="button"
         onClick={() => setOpen(true)}
         className="flex h-8 w-full max-w-md items-center gap-2 rounded-lg border bg-muted/40 px-3 text-sm text-muted-foreground shadow-xs transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-        aria-label="Search deals and positions"
+        aria-label="Search companies, deals and positions"
       >
         <Search className="size-4 shrink-0" />
-        <span className="hidden truncate sm:inline">Search deals and positions…</span>
+        <span className="hidden truncate sm:inline">Search companies, deals and positions…</span>
         <kbd className="ml-auto hidden rounded border bg-background px-1.5 font-mono text-[10px] font-medium sm:inline">{mac ? '⌘K' : 'Ctrl K'}</kbd>
       </button>
 
-      <CommandDialog open={open} onOpenChange={setOpen} filter={matchScore} title="Search" description="Search deals and positions by company, ticker, commodity, place, stage or invoice number.">
+      <CommandDialog open={open} onOpenChange={setOpen} filter={matchScore} title="Search" description="Search companies, deals and positions by name, ticker, commodity, place, stage or invoice number.">
         <CommandInput placeholder="Company, ticker, commodity, invoice number…" />
         <CommandList>
-          <CommandEmpty>No deals or positions match.</CommandEmpty>
+          <CommandEmpty>No companies, deals or positions match.</CommandEmpty>
           {groups.map(
             (g) =>
               g.items.length > 0 && (

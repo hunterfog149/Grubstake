@@ -40,7 +40,7 @@ Built so far, running on Postgres with sample data:
 - **Positions.** Every holding with cost basis, value, gain or loss and next hold date, each lot traced to its invoice and agreement or to the spreadsheet row it was imported from. Ledger entries are never edited; corrections are new entries with a reason.
 - **Exposure.** Share of book by company, commodity, country and exchange against the contractor's limits; how much could be sold in the next 30 trading days; when holds end.
 - **Company profiles.** One page per company with the position, every deal (terms with version changes, exchange approval steps, invoices and issuances, milestones, history) and its filings.
-- **Search** across deals and positions from the top bar.
+- **Search** across companies, deals and positions from the top bar.
 - **All 31 calculations from the spec** (invoice splits, issue prices, shares owed, cost basis, liquidity, limits and more), tested and computed with exact decimal arithmetic.
 
 Next: sign-in with data separated by organization, the request and screening screens, the interactive term sheet builder, exchange approvals, invoice and issuance entry, onboarding with spreadsheet import, the junior's request form, and live market data and filings feeds.

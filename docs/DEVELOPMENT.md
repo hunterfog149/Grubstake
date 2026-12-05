@@ -40,7 +40,7 @@ src/lib/calc/              the 31 calculations, pure functions, tagged #1-#31 as
 src/lib/calc/calc.test.ts  tests using the design's sample values
 src/lib/data.ts            database reads → calculations → page data, plus the nightly alert job
 src/lib/company.ts         one company's position, deals and filings for its profile
-src/lib/search.ts          the top-bar search index (deals and positions)
+src/lib/search.ts          the top-bar search index (companies, deals and positions)
 src/app/                   deal desk (/), positions (/positions), exposure (/exposure), company profiles (/companies/[id])
 src/components/            app shell, sidebar, search, page building blocks, charts
 src/components/ui/         shadcn/ui components (add more with npx shadcn add <name>)
