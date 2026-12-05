@@ -1,5 +1,5 @@
 /** Invoice and issuance calculations: spec Calculations #1-6, #27, #28. Computed once and frozen at approval. */
-import { addMonths, addTradingDays, round2, round6, sum, type ISODate } from './util';
+import { addMonths, addTradingDays, Dec, dec, dsum, round2, round6, sum, type ISODate } from './util';
 
 export interface Terms {
   sharePct: number; // 0-100
@@ -13,12 +13,12 @@ export interface Terms {
 
 /** #1 Share part of an invoice, capped so the agreement's total share part stays within share_cap_amount. */
 export function splitInvoice(totalAmount: number, terms: Pick<Terms, 'sharePct' | 'shareCapAmount'>, priorShareAmounts: number[] = []) {
-  let shareAmount = round2((totalAmount * terms.sharePct) / 100);
+  let shareAmount = dec(totalAmount).times(terms.sharePct).div(100).toDecimalPlaces(2);
   if (terms.shareCapAmount !== null) {
-    const room = Math.max(0, terms.shareCapAmount - sum(priorShareAmounts));
-    shareAmount = Math.min(shareAmount, round2(room));
+    const room = Dec.max(0, dec(terms.shareCapAmount).minus(dsum(priorShareAmounts)));
+    shareAmount = Dec.min(shareAmount, room.toDecimalPlaces(2));
   }
-  return { shareAmount, cashAmount: round2(totalAmount - shareAmount) };
+  return { shareAmount: shareAmount.toNumber(), cashAmount: round2(dec(totalAmount).minus(shareAmount)) };
 }
 
 export interface DailyPrice {
@@ -36,21 +36,21 @@ export function vwapBefore(prices: DailyPrice[], before: ISODate, days: number):
     .slice(0, days);
   const vol = sum(window.map((p) => p.volume));
   if (window.length === 0 || vol === 0) return null;
-  return round6(sum(window.map((p) => (p.vwap ?? p.close) * p.volume)) / vol);
+  return round6(dsum(window.map((p) => dec(p.vwap ?? p.close).times(p.volume))).div(vol));
 }
 
 /** #2 Issue price after the discount; null when it falls below the floor (the share part is then paid in cash). */
 export function issuePrice(vwap: number, terms: Pick<Terms, 'discountPct' | 'floorPrice'>): number | null {
-  const p = round6(vwap * (1 - terms.discountPct / 100));
-  if (terms.floorPrice !== null && p < terms.floorPrice) return null;
-  return p;
+  const p = dec(vwap).times(dec(1).minus(dec(terms.discountPct).div(100))).toDecimalPlaces(6);
+  if (terms.floorPrice !== null && p.lessThan(terms.floorPrice)) return null;
+  return p.toNumber();
 }
 
-/** #3 Whole shares owed; the remainder of the share part is paid in cash. */
+/** #3 Whole shares owed, floor(share amount ÷ price) computed exactly; the remainder of the share part is paid in cash. */
 export function sharesOwed(shareAmount: number, pricePerShare: number) {
-  const shares = Math.floor(round6(shareAmount / pricePerShare));
-  const remainderCash = round2(shareAmount - shares * pricePerShare);
-  return { shares, remainderCash };
+  const shares = dec(shareAmount).div(pricePerShare).floor();
+  const remainderCash = round2(dec(shareAmount).minus(shares.times(pricePerShare)));
+  return { shares: shares.toNumber(), remainderCash };
 }
 
 /** #4 Issue due date: approval date plus N business days. */
@@ -82,13 +82,13 @@ export function computeInvoice(args: {
   const price = vwap === null ? null : issuePrice(vwap, terms);
   let owed = 0;
   if (price === null) {
-    cashAmount = round2(cashAmount + shareAmount);
+    cashAmount = round2(dec(cashAmount).plus(shareAmount));
     shareAmount = 0;
   } else {
     const r = sharesOwed(shareAmount, price);
     owed = r.shares;
-    shareAmount = round2(shareAmount - r.remainderCash);
-    cashAmount = round2(cashAmount + r.remainderCash);
+    shareAmount = round2(dec(shareAmount).minus(r.remainderCash));
+    cashAmount = round2(dec(cashAmount).plus(r.remainderCash));
   }
   return {
     vwap,
@@ -102,15 +102,15 @@ export function computeInvoice(args: {
 
 /** #27 Share cap used and metres drilled. */
 export function capUsed(shareAmounts: number[], shareCapAmount: number | null, metres: number[]) {
-  const used = sum(shareAmounts);
+  const used = round2(dsum(shareAmounts));
   return {
     used,
-    pct: shareCapAmount ? used / shareCapAmount : null,
+    pct: shareCapAmount ? dec(used).div(shareCapAmount).toNumber() : null,
     metres: sum(metres),
   };
 }
 
-/** #28 Estimated shares for a planned invoice, rounded to the nearest 100,000 for display. */
+/** #28 Estimated shares for a planned invoice, rounded to the nearest 100,000 for display. An estimate, so plain numbers. */
 export function estimatedShares(plannedShareAmount: number, latestClose: number, discountPct: number) {
   const exact = plannedShareAmount / (latestClose * (1 - discountPct / 100));
   return { exact, display: Math.round(exact / 100_000) * 100_000 };

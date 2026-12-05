@@ -229,6 +229,39 @@ describe('exposure', () => {
   });
 });
 
+// Each case below gave the wrong answer when the calculations used floating point.
+describe('exact decimal arithmetic', () => {
+  it('#1 rounds the share part half up to the cent (float gave 33,301.66)', () => {
+    expect(splitInvoice(100_005, { sharePct: 33.3, shareCapAmount: null })).toEqual({ shareAmount: 33_301.67, cashAmount: 66_703.33 });
+  });
+
+  it('#2 rounds the issue price half up at 6 decimals (float gave 0.090076)', () => {
+    expect(issuePrice(0.100085, { discountPct: 10, floorPrice: null })).toBe(0.090077);
+  });
+
+  it('#3 never issues more shares than the share part pays for (float gave 40,001)', () => {
+    // 40,001 shares at 3.150001 would cost 126,003.190001, a fraction of a cent more than the share part.
+    expect(sharesOwed(126_003.19, 3.150001)).toEqual({ shares: 40_000, remainderCash: 3.15 });
+  });
+
+  it('#8 selling a lot in thirds moves out exactly its whole cost', () => {
+    const rows: LedgerRow[] = [
+      { id: 'b', companyId: 'X', entryType: 'issued', entryDate: '2026-01-01', shares: 3, price: 1, costAmount: 100, holdUntil: null },
+      ...[1, 2, 3].map((n) => ({ id: `s${n}`, companyId: 'X', entryType: 'sold' as const, entryDate: `2026-02-0${n}`, shares: -1, price: 40, costAmount: null, holdUntil: null })),
+    ];
+    const { lots, sales } = buildLots(rows);
+    expect(lots).toHaveLength(0);
+    expect(sales.map((s) => s.costOfSharesSold)).toEqual([33.33, 33.34, 33.33]);
+    expect(sales.map((s) => s.realizedGain)).toEqual([6.67, 6.66, 6.67]);
+  });
+
+  it('#15 a share at exactly 90% of the limit is near (float said ok for a 13% limit)', () => {
+    expect(limitStatus(11.7, 13)).toBe('near');
+    expect(limitStatus(20, 20)).toBe('near');
+    expect(limitStatus(20.1, 20)).toBe('over');
+  });
+});
+
 describe('screening and matching', () => {
   it('#22 Yarrie has about 5 months of cash', () => {
     expect(cashRunwayMonths(2_900_000, 1_700_000)).toBeCloseTo(5.12, 2);

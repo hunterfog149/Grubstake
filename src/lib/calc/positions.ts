@@ -1,5 +1,5 @@
 /** Positions from the append-only ledger: spec Calculations #7-13. Lots are consumed oldest first (FIFO). */
-import { round2, round6, sum, type ISODate } from './util';
+import { dec, dsum, round2, round6, sum, type ISODate } from './util';
 
 export interface LedgerRow {
   id: string;
@@ -42,22 +42,23 @@ export function buildLots(rows: LedgerRow[]): { lots: Lot[]; sales: SaleResult[]
     }
     // Negative rows (sales, or corrections that remove shares) consume the oldest lots.
     let toRemove = -r.shares;
-    let cost = 0;
+    let cost = dec(0);
     for (const lot of lots) {
       if (toRemove === 0) break;
       if (lot.shares === 0) continue;
       const take = Math.min(lot.shares, toRemove);
-      const lotCost = round2((lot.costAmount * take) / lot.shares);
-      lot.costAmount = round2(lot.costAmount - lotCost);
+      // The lot's cost moves out in proportion to the shares taken; taking the whole lot takes its whole cost.
+      const lotCost = dec(lot.costAmount).times(take).div(lot.shares).toDecimalPlaces(2);
+      lot.costAmount = round2(dec(lot.costAmount).minus(lotCost));
       lot.shares -= take;
       toRemove -= take;
-      cost += lotCost;
+      cost = cost.plus(lotCost);
     }
     if (toRemove > 0) throw new Error(`Ledger removes ${toRemove} more shares than held (entry ${r.id})`);
     if (r.entryType === 'sold') {
       const shares = -r.shares;
-      const proceeds = round2(shares * (r.price ?? 0) - (r.fees ?? 0));
-      sales.push({ sourceId: r.id, tradeDate: r.entryDate, shares, proceeds, costOfSharesSold: round2(cost), realizedGain: round2(proceeds - cost) });
+      const proceeds = round2(dec(shares).times(r.price ?? 0).minus(r.fees ?? 0));
+      sales.push({ sourceId: r.id, tradeDate: r.entryDate, shares, proceeds, costOfSharesSold: round2(cost), realizedGain: round2(dec(proceeds).minus(cost)) });
     }
   }
   return { lots: lots.filter((l) => l.shares > 0), sales };
@@ -70,7 +71,7 @@ export function freeShares(lots: Lot[], on: ISODate): number {
 
 /** #10 Price in the reporting currency, rounded to the 6 decimals prices are stored with. */
 export function priceInReporting(close: number, fxRate: number): number {
-  return round6(close * fxRate);
+  return round6(dec(close).times(fxRate));
 }
 
 export interface Position {
@@ -91,18 +92,18 @@ export function buildPosition(companyId: string, rows: LedgerRow[], price: numbe
   const { lots } = buildLots(rows);
   const shares = sum(lots.map((l) => l.shares));
   if (shares === 0) return null;
-  const costBasis = round2(sum(lots.map((l) => l.costAmount)));
-  const value = round2(shares * price);
+  const costBasis = round2(dsum(lots.map((l) => l.costAmount)));
+  const value = round2(dec(shares).times(price));
   const holds = lots.map((l) => l.holdUntil).filter((h): h is ISODate => !!h && h >= asOf).sort();
   return {
     companyId,
     shares,
     costBasis,
-    costPerShare: round6(costBasis / shares),
+    costPerShare: round6(dec(costBasis).div(shares)),
     price,
     value,
-    gain: round2(value - costBasis),
-    gainPct: costBasis ? (value - costBasis) / costBasis : 0,
+    gain: round2(dec(value).minus(costBasis)),
+    gainPct: costBasis ? dec(value).minus(costBasis).div(costBasis).toNumber() : 0,
     lots,
     nextHoldEnd: holds[0] ?? null,
   };
@@ -110,7 +111,7 @@ export function buildPosition(companyId: string, rows: LedgerRow[], price: numbe
 
 /** #13 Book value and the gain from taking shares instead of cash. */
 export function bookSummary(positions: Pick<Position, 'value' | 'costBasis'>[]) {
-  const book = round2(sum(positions.map((p) => p.value)));
-  const cost = round2(sum(positions.map((p) => p.costBasis)));
-  return { book, cost, difference: round2(book - cost), pct: cost ? book / cost - 1 : 0 };
+  const book = round2(dsum(positions.map((p) => p.value)));
+  const cost = round2(dsum(positions.map((p) => p.costBasis)));
+  return { book, cost, difference: round2(dec(book).minus(cost)), pct: cost ? dec(book).div(cost).minus(1).toNumber() : 0 };
 }

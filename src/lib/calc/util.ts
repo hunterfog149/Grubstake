@@ -1,4 +1,5 @@
 /** Date and number helpers shared by the calculations. Dates are ISO strings (YYYY-MM-DD), handled in UTC. */
+import Decimal from 'decimal.js';
 
 export type ISODate = string;
 
@@ -60,6 +61,35 @@ export function nextTradingDays(d: ISODate, n: number): ISODate[] {
   return out;
 }
 
-export const round2 = (x: number) => Math.round(x * 100) / 100;
-export const round6 = (x: number) => Math.round(x * 1e6) / 1e6;
+/**
+ * Exact decimal arithmetic for money, prices and share counts.
+ *
+ * JavaScript numbers are binary floating point: 0.1 + 0.2 is 0.30000000000000004, and
+ * Math.round(1.005 * 100) gives 100, not 101. So every calculation that books or issues
+ * something (invoice splits, issue prices, shares owed, lot costs, gains, values, limits)
+ * does its arithmetic in Dec and rounds once, at the precision the database stores:
+ * money to cents (numeric 18,2), prices to 6 decimals (numeric 12,6), shares down to whole shares.
+ *
+ * Inputs and outputs stay plain numbers. That is lossless here: a Dec built from a number uses
+ * the number's shortest decimal form, so 2- and 6-decimal values round-trip exactly (up to
+ * about 15 significant digits, i.e. amounts below A$10 trillion).
+ *
+ * Rounding is half up, away from zero (commercial rounding): 0.005 → 0.01 and −0.005 → −0.01.
+ */
+export const Dec = Decimal.clone({ precision: 40, rounding: Decimal.ROUND_HALF_UP });
+export type Dec = Decimal;
+export type DecValue = number | string | Decimal;
+
+export const dec = (x: DecValue): Decimal => new Dec(x);
+
+/** Rounds to cents. */
+export const round2 = (x: DecValue): number => dec(x).toDecimalPlaces(2).toNumber();
+
+/** Rounds to the 6 decimals prices are stored with. */
+export const round6 = (x: DecValue): number => dec(x).toDecimalPlaces(6).toNumber();
+
+/** Exact sum of money or price amounts. */
+export const dsum = (xs: DecValue[]): Decimal => xs.reduce<Decimal>((a, b) => a.plus(b), dec(0));
+
+/** Sum of whole numbers (share counts, volumes); exact in floating point below 2^53. */
 export const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);

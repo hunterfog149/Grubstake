@@ -1,5 +1,5 @@
 /** Exposure and liquidity: spec Calculations #14-21 and #25. */
-import { addDays, nextTradingDays, round2, sum, type ISODate } from './util';
+import { addDays, dec, dsum, nextTradingDays, round2, sum, type Dec, type ISODate } from './util';
 import type { Lot } from './positions';
 
 export type Dimension = 'company' | 'commodity' | 'country' | 'exchange';
@@ -45,27 +45,28 @@ export function limitFor(d: Dimension, limits: Limits): number | null {
 export function limitStatus(sharePct: number, limitPct: number | null): LimitStatus {
   if (limitPct === null) return 'none';
   if (sharePct > limitPct) return 'over';
-  if (sharePct >= limitPct * 0.9) return 'near';
+  if (dec(sharePct).greaterThanOrEqualTo(dec(limitPct).times(0.9))) return 'near';
   return 'ok';
 }
 
-/** #14 Share of book by group, largest first. */
+/** #14 Share of book by group, largest first. Status (#15) compares the share rounded to 0.1%, as displayed. */
 export function shareOfBook(items: ExposureItem[], d: Dimension, limits: Limits): GroupShare[] {
-  const book = sum(items.map((i) => i.value));
-  const groups = new Map<string, number>();
-  for (const i of items) groups.set(keyOf(i, d), (groups.get(keyOf(i, d)) ?? 0) + i.value);
+  const book = dsum(items.map((i) => i.value));
+  const groups = new Map<string, Dec>();
+  for (const i of items) groups.set(keyOf(i, d), (groups.get(keyOf(i, d)) ?? dec(0)).plus(i.value));
   const limitPct = limitFor(d, limits);
   return [...groups.entries()]
     .map(([key, value]) => {
-      const share = book ? value / book : 0;
-      return { key, value: round2(value), share, limitPct, status: limitStatus(round1(share * 100), limitPct) };
+      const share = book.isZero() ? dec(0) : value.div(book);
+      return { key, value: round2(value), share: share.toNumber(), limitPct, status: limitStatus(sharePct1(share), limitPct) };
     })
     .sort((a, b) => b.value - a.value);
 }
 
-const round1 = (x: number) => Math.round(x * 10) / 10;
+/** A 0-1 share as a percentage rounded to one decimal: 0.20849 → 20.8. Used for limit checks and limit alerts. */
+export const sharePct1 = (share: number | Dec) => dec(share).times(100).toDecimalPlaces(1).toNumber();
 
-/** #16 Mean daily volume over the last 30 trading days. */
+/** #16 Mean daily volume over the last 30 trading days. #16-#18 are liquidity estimates, so they use plain numbers. */
 export function averageDailyVolume(volumes: { tradeDate: ISODate; volume: number }[], asOf: ISODate, days = 30): number {
   const recent = volumes
     .filter((v) => v.tradeDate <= asOf)
@@ -108,16 +109,16 @@ export interface LiquidityInput {
 export function liquiditySummary(inputs: LiquidityInput[], participationPct: number, asOf: ISODate) {
   const perCompany = inputs.map((i) => {
     const shares = sellableShares(i.lots, i.adv, participationPct, asOf);
-    return { companyId: i.companyId, shares, value: round2(shares * i.price) };
+    return { companyId: i.companyId, shares, value: round2(dec(shares).times(i.price)) };
   });
-  const book = round2(sum(inputs.map((i) => sum(i.lots.map((l) => l.shares)) * i.price)));
-  const sellable = round2(sum(perCompany.map((p) => p.value)));
-  return { perCompany, sellable, locked: round2(book - sellable), book };
+  const book = round2(dsum(inputs.map((i) => dec(sum(i.lots.map((l) => l.shares))).times(i.price))));
+  const sellable = round2(dsum(perCompany.map((p) => p.value)));
+  return { perCompany, sellable, locked: round2(dec(book).minus(sellable)), book };
 }
 
 /** #20 Value of shares owed on approved invoices with no issuance yet. */
 export function owedValue(owed: { shares: number; price: number }[]): number {
-  return round2(sum(owed.map((o) => o.shares * o.price)));
+  return round2(dsum(owed.map((o) => dec(o.shares).times(o.price))));
 }
 
 export interface HoldEvent {
@@ -136,7 +137,7 @@ export function holdCalendar(inputs: { companyId: string; lots: Lot[]; price: nu
     const lots = [...i.lots].sort((a, b) => (a.acquiredOn < b.acquiredOn ? -1 : 1));
     lots.forEach((l, idx) => {
       if (l.holdUntil && l.holdUntil > asOf) {
-        out.push({ date: l.holdUntil, companyId: i.companyId, lotNo: idx + 1, lotCount: lots.length, shares: l.shares, value: round2(l.shares * i.price) });
+        out.push({ date: l.holdUntil, companyId: i.companyId, lotNo: idx + 1, lotCount: lots.length, shares: l.shares, value: round2(dec(l.shares).times(i.price)) });
       }
     });
   }

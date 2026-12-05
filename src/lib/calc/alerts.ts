@@ -1,6 +1,6 @@
 /** #30 Alert rules. The nightly job runs these after prices load; event alerts run when news or invoices change. */
 import { addTradingDays, type ISODate } from './util';
-import type { GroupShare } from './exposure';
+import { sharePct1, type GroupShare } from './exposure';
 import type { HoldEvent } from './exposure';
 
 export type AlertType = 'limit' | 'hold' | 'price' | 'news' | 'issuance_due';
@@ -20,7 +20,7 @@ export function limitAlerts(groups: { dimension: string; shares: GroupShare[]; c
         out.push({
           type: 'limit',
           companyId: g.companyIdByKey?.[s.key] ?? null,
-          payload: { dimension: g.dimension, key: s.key, sharePct: Math.round(s.share * 1000) / 10, limitPct: s.limitPct },
+          payload: { dimension: g.dimension, key: s.key, sharePct: sharePct1(s.share), limitPct: s.limitPct },
         });
       }
     }

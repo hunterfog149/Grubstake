@@ -1,6 +1,7 @@
 /** Screening a junior's request: spec Calculations #22-24 and #26. */
+import { dec } from './util';
 
-/** #22 Months of cash at the latest quarterly spend. */
+/** #22 Months of cash at the latest quarterly spend. #22-#24 are screening estimates, so they use plain numbers. */
 export function cashRunwayMonths(cash: number, quarterlySpend: number): number | null {
   if (quarterlySpend <= 0) return null;
   return cash / (quarterlySpend / 3);
@@ -41,8 +42,8 @@ export function matchFailures(c: Criteria, r: RequestFacts): string[] {
   if (!c.commodities.includes(r.commodity)) fails.push('commodity');
   if (!c.regions.includes(r.region)) fails.push('region');
   if (!c.exchanges.includes(r.exchange)) fails.push('exchange');
-  const inShares = (r.budget * r.sharePct) / 100;
-  if (inShares < c.ticketMin || inShares > c.ticketMax) fails.push('ticket size');
+  const inShares = dec(r.budget).times(r.sharePct).div(100);
+  if (inShares.lessThan(c.ticketMin) || inShares.greaterThan(c.ticketMax)) fails.push('ticket size');
   if (r.sharePct > c.maxSharePct) fails.push('share of program');
   if (r.runwayMonths === null || r.runwayMonths < c.minRunwayMonths) fails.push('cash runway');
   return fails;
